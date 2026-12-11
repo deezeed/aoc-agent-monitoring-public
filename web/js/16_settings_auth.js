@@ -68,7 +68,7 @@ function _renderRemoteMachinesRows(){
   const el=document.getElementById('remote-machines-list');
   if(!el) return;
   if(!_remoteMachinesDraft.length){
-    el.innerHTML='<div style="font-size:9px;color:var(--t3);font-family:var(--font2)">No machines added.</div>';
+    el.innerHTML='<div style="font-size:11px;color:var(--t3);font-family:var(--font2)">No machines added.</div>';
     return;
   }
   el.innerHTML=_remoteMachinesDraft.map((m,i)=>`
@@ -76,9 +76,9 @@ function _renderRemoteMachinesRows(){
       <input class="settings-input" style="flex:1;min-width:90px" placeholder="Name (e.g. Laptop)" value="${escHtml(m.name||'')}" oninput="_updateRemoteMachine(${i},'name',this.value)">
       <input class="settings-input" style="flex:2;min-width:140px" placeholder="http://192.168.1.50:5151" value="${escHtml(m.url||'')}" oninput="_updateRemoteMachine(${i},'url',this.value)">
       <input class="settings-input" type="password" style="flex:1;min-width:70px" placeholder="token" value="${escHtml(m.token||'')}" oninput="_updateRemoteMachine(${i},'token',this.value)">
-      <button class="adp-btn" onclick="_testRemoteMachine(${i})" style="font-size:9px;padding:3px 8px;white-space:nowrap">TEST</button>
-      <button class="adp-btn" onclick="_removeRemoteMachine(${i})" style="font-size:9px;padding:3px 8px;color:var(--r)">✕</button>
-      <span id="rm-test-msg-${i}" style="font-size:9px;font-family:var(--font2);width:100%"></span>
+      <button class="adp-btn" onclick="_testRemoteMachine(${i})" style="font-size:11px;padding:3px 8px;white-space:nowrap">TEST</button>
+      <button class="adp-btn" onclick="_removeRemoteMachine(${i})" style="font-size:11px;padding:3px 8px;color:var(--r)">✕</button>
+      <span id="rm-test-msg-${i}" style="font-size:11px;font-family:var(--font2);width:100%"></span>
     </div>`).join('');
 }
 function _addRemoteMachineRow(){

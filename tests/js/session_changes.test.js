@@ -12,7 +12,7 @@ for (const f of ['escHtml', 'jsq', '_diffLinesHtml', '_changesBtnHtml', '_replay
 const c = new Checker();
 c.check('no edits -> no button', _changesBtnHtml({ id: 's' }) === '' && _changesBtnHtml(null) === '');
 let h = _changesBtnHtml({ id: 's1', machine: 'pc', display_name: 'AOC <x>', edited_count: 3 });
-c.check('button with count, routed', h.includes('>Δ 3<') && h.includes('openSessionChanges(&quot;s1&quot;,&quot;pc&quot;,&quot;AOC &lt;x&gt;&quot;)'));
+c.check('button with count, routed', h.includes('>Δ 3 files<') && h.includes('openSessionChanges(&quot;s1&quot;,&quot;pc&quot;,&quot;AOC &lt;x&gt;&quot;)'));
 c.check('button plural tooltip', h.includes('the 3 files this session edited'));
 
 const d = { ok: true, clean: 2, outside: 1, repos: [{ name: 'AOC <repo>', branch: 'master', root: 'C:/p/AOC', files: [

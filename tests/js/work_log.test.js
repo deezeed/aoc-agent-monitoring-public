@@ -7,7 +7,7 @@ const { readMonitorSource, extractFunction } = require('./lib/extract');
 const { Checker } = require('./lib/check');
 
 const src = readMonitorSource();
-for (const f of ['escHtml', 'jsq', '_localDateStr', '_worklogRange', '_wlHrs', '_worklogMarkdown', '_worklogHtml'])
+for (const f of ['escHtml', 'jsq', '_fmtMoney', '_localDateStr', '_worklogRange', '_wlHrs', '_worklogMarkdown', '_worklogHtml'])
   eval(extractFunction(src, f));
 
 const c = new Checker();
@@ -43,7 +43,7 @@ c.check('markdown: no report -> empty', _worklogMarkdown(null) === '');
 const d = { report: rep, summaries: { standup: { text: '<b>Done</b>', cost: 0.012, generated_at: 1790000000 }, client: null } };
 let h = _worklogHtml(d, 'standup', false, true, 'tok&1', 'week', '', '', true);
 c.check('KPIs', h.includes('>1.3 h<') && h.includes('>$12.50<') && h.includes('<div class="hk-lbl">Commits</div>'));
-c.check('cached summary escaped + Rewrite', h.includes('&lt;b&gt;Done&lt;/b&gt;') && !h.includes('<b>Done</b>') && h.includes('↻ Rewrite') && h.includes('$0.012'));
+c.check('cached summary escaped + Rewrite', h.includes('&lt;b&gt;Done&lt;/b&gt;') && !h.includes('<b>Done</b>') && h.includes('↻ Rewrite') && h.includes('$0.01'));
 c.check('print link with token', h.includes('/worklog/print?from=2026-10-26&amp;to=2026-10-30&amp;group=project&amp;mode=standup&amp;token=tok%261'));
 c.check('CSV link when Pro', h.includes('/worklog/export.csv?from=2026-10-26'));
 c.check('names/titles/commits escaped', h.includes('AOC &lt;x&gt;') && h.includes('Build &lt;tab&gt;') && h.includes('Work &lt;log&gt;') && !h.includes('Build <tab>'));

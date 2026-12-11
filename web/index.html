@@ -89,7 +89,7 @@
 
     <nav class="sb-nav">
       <button class="vtbtn" id="vt-command" onclick="setView('command')" title="Command Center: everything at a glance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg><span>Command Center</span></button>
-      <button class="vtbtn" id="vt-today" onclick="setView('today')" title="Today: what needs you, what's running, today's spend and commits (Y)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Today</span><b class="sb-badge" id="sb-n-today"></b></button>
+      <button class="vtbtn" id="vt-today" onclick="setView('today')" title="Today: what needs you, what's running, today's spend and commits (Y)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Today</span></button>
       <button class="vtbtn" id="vt-inbox" onclick="setView('inbox')" title="Inbox: everything that needs you, with one-tap answers (J)"><svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1.5 3h5l1.5-3h5"/></svg><span>Inbox</span><b class="sb-badge" id="sb-n-inbox"></b></button>
       <button class="vtbtn" id="vt-orch" onclick="setView('orch')" title="Orchestrate: a goal, a plan of specialised agents, parallel work, your merge"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-5.5 5.5M12 11.5l5.5 5.5"/></svg><span>Orchestrate</span><b class="sb-badge" id="sb-n-orch"></b></button>
       <button class="vtbtn" id="vt-agents" onclick="setView('agents')" title="Live agents"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Agents</span><b class="sb-badge" id="sb-n-agents"></b></button>
@@ -104,7 +104,7 @@
     <div class="sb-attn" id="sb-attn">
       <div class="sb-attn-h">NEEDS YOU</div>
       <span class="sb-wave"><i style="height:30%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:95%"></i><i style="height:50%"></i><i style="height:70%"></i><i style="height:35%"></i><i style="height:85%"></i><i style="height:45%"></i><i style="height:65%"></i><i style="height:30%"></i><i style="height:75%"></i><i style="height:50%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:30%"></i><i style="height:50%"></i></span>
-      <div class="sb-attn-ring" id="sb-attn-n" onclick="setView('today')" title="Open Today">0</div>
+      <div class="sb-attn-ring" id="sb-attn-n" onclick="setView('inbox')" title="Open Inbox">0</div>
       <div class="sb-attn-txt" id="sb-attn-txt">No session open</div>
     </div>
     <button class="sb-focus" onclick="toggleRightPanel()" title="Hide or show the right panel [P]"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Focus mode</span></button>
@@ -141,15 +141,15 @@
       </button>
       <div id="tunnel-badge" style="display:none;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;background:rgba(var(--c-rgb),.1);border:1px solid rgba(var(--c-rgb),.25);cursor:pointer;transition:background .2s" onclick="openSettings()" title="Cloudflare Tunnel active — click for URL">
         <span style="width:6px;height:6px;border-radius:50%;background:rgba(var(--c-rgb),1);box-shadow:0 0 6px rgba(var(--c-rgb),.8);animation:pulse 2s infinite;flex-shrink:0"></span>
-        <span id="tunnel-badge-lbl" style="font-family:var(--font2);font-size:9px;color:rgba(var(--c-rgb),.9);letter-spacing:.05em;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <span id="tunnel-badge-lbl" style="font-family:var(--font2);font-size:10px;color:rgba(var(--c-rgb),.9);letter-spacing:.05em;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
       </div>
       <div id="selfupdate-badge" style="display:none;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;background:rgba(224,161,58,.1);border:1px solid rgba(224,161,58,.3);cursor:default" title="">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--o);flex-shrink:0"></span>
-        <span id="selfupdate-badge-lbl" style="font-family:var(--font2);font-size:9px;color:var(--o);letter-spacing:.05em;white-space:nowrap">UPDATE AVAILABLE</span>
+        <span id="selfupdate-badge-lbl" style="font-family:var(--font2);font-size:10px;color:var(--o);letter-spacing:.05em;white-space:nowrap">UPDATE AVAILABLE</span>
       </div>
       <div id="infra-badge" style="display:none;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;background:rgba(204,26,53,.1);border:1px solid rgba(204,26,53,.3);cursor:pointer" onclick="openSettings();setSettingsTab('infra')" title="">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--r);flex-shrink:0"></span>
-        <span id="infra-badge-lbl" style="font-family:var(--font2);font-size:9px;color:var(--r);letter-spacing:.05em;white-space:nowrap">WATCHDOG DOWN</span>
+        <span id="infra-badge-lbl" style="font-family:var(--font2);font-size:10px;color:var(--r);letter-spacing:.05em;white-space:nowrap">WATCHDOG DOWN</span>
       </div>
       <span class="pe-presence" id="pe-presence"></span>
       <button class="btn-mute" id="btn-shared" onclick="sharedToggle()" title="Shared sessions: work in one Claude Code terminal together">🤝</button>
@@ -255,7 +255,7 @@
           <div class="adp-tab active" id="audt-log"   role="tab" aria-selected="true"  tabindex="0" onclick="setAuditTab('log')">LOG</div>
           <div class="adp-tab"        id="audt-files" role="tab" aria-selected="false" tabindex="0" onclick="setAuditTab('files')">FILES</div>
         </div>
-        <span id="al-fname" style="color:var(--t3);font-size:9px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;max-width:180px;padding:0 8px"></span>
+        <span id="al-fname" style="color:var(--t3);font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;max-width:180px;padding:0 8px"></span>
         <a id="btn-dl" class="btn-dl" href="#" target="_blank" style="display:none;margin-right:12px">↓ DOWNLOAD</a>
       </div>
       <div class="audit-list" id="audit-list" style="flex:1;overflow-y:auto;padding:8px 16px;"></div>
@@ -274,7 +274,7 @@
       <div class="adp-tab"        id="rpt-errors" role="tab" aria-selected="false" tabindex="0" onclick="setRightTab('errors')">ERRORS<b class="rp-n"></b></div>
       <button id="rp-mobile-close" onclick="_mnavToggleLogs(false)" aria-label="Close" style="display:none;margin-left:auto;margin-right:8px;background:none;border:none;color:var(--t3);font-size:16px;cursor:pointer;padding:4px 8px;line-height:1">✕</button>
     </div>
-    <div class="log-area" id="log-area" style="flex:1;overflow-y:auto"></div>
+    <div class="log-area" id="log-area" style="flex:1;overflow-y:auto"><div class="log-empty">No events yet. Agents starting, finishing or failing show up here.</div></div>
     <div id="rp-files" style="display:none;flex:1;overflow-y:auto;padding:6px 10px;flex-direction:column;gap:4px"></div>
     <div id="rp-audit" style="display:none;flex:1;overflow-y:auto;padding:4px 10px;flex-direction:column;gap:1px"></div>
     <div id="rp-errors-wrap" style="display:none;flex:1;min-height:0;flex-direction:column">
@@ -325,7 +325,7 @@
     <div class="cmp-panel">
       <div class="cmp-hdr">
         <div class="cmp-hdr-title">AGENT COMPARE</div>
-        <div style="font-family:var(--font2);font-size:9px;color:var(--t3);margin-right:14px;letter-spacing:.06em" id="cmp-hint">select agents with ⊞ on cards</div>
+        <div style="font-family:var(--font2);font-size:10px;color:var(--t3);margin-right:14px;letter-spacing:.06em" id="cmp-hint">select agents with ⊞ on cards</div>
         <button class="adp-close" onclick="closeCompare()" aria-label="Close">✕</button>
       </div>
       <div class="cmp-body" id="cmp-body"></div>
@@ -336,7 +336,7 @@
     <div class="cmp-panel">
       <div class="cmp-hdr">
         <div class="cmp-hdr-title">SESSION COMPARE</div>
-        <div style="font-family:var(--font2);font-size:9px;color:var(--t3);margin-right:14px;letter-spacing:.06em" id="sess-cmp-hint">select sessions with ⊞ on cards</div>
+        <div style="font-family:var(--font2);font-size:10px;color:var(--t3);margin-right:14px;letter-spacing:.06em" id="sess-cmp-hint">select sessions with ⊞ on cards</div>
         <button class="adp-close" onclick="closeSessionCompare()" aria-label="Close">✕</button>
       </div>
       <div class="cmp-body" id="sess-cmp-body"></div>
@@ -348,7 +348,7 @@
     <div class="kb-panel">
       <div class="kb-hdr">
         <div class="kb-hdr-title">KEYBOARD SHORTCUTS</div>
-        <div style="font-family:var(--font2);font-size:9px;color:var(--t3);margin-right:14px;letter-spacing:.08em">press <kbd class="kb-key" style="font-size:9px;padding:0 5px">?</kbd> or ESC to close</div>
+        <div style="font-family:var(--font2);font-size:10px;color:var(--t3);margin-right:14px;letter-spacing:.08em">press <kbd class="kb-key" style="font-size:11px;padding:0 5px">?</kbd> or ESC to close</div>
         <button class="adp-close" onclick="_toggleKbHelp()" aria-label="Close">✕</button>
       </div>
       <div id="kb-body" style="display:grid;grid-template-columns:1fr 1fr;gap:0 36px"></div>
@@ -369,7 +369,7 @@
       <div class="notif-hdr">
         <div class="notif-hdr-title">NOTIFICATION HISTORY</div>
         <div class="notif-hdr-count" id="notif-hdr-count">—</div>
-        <button class="adp-btn" onclick="clearNotifHistory()" style="padding:2px 10px;font-size:9px">CLEAR</button>
+        <button class="adp-btn" onclick="clearNotifHistory()" style="padding:2px 10px;font-size:11px">CLEAR</button>
         <button class="adp-close" onclick="closeNotifPanel()" aria-label="Close">✕</button>
       </div>
       <div class="notif-list" id="notif-list"></div>
@@ -381,7 +381,7 @@
     <div class="notes-panel">
       <div class="notif-hdr">
         <div class="notif-hdr-title" id="notes-title-lbl">SESSION NOTES</div>
-        <div style="font-size:9px;font-family:var(--font2);color:var(--t3);flex:1;padding-left:8px" id="notes-subtitle-lbl">saved to session history</div>
+        <div style="font-size:11px;font-family:var(--font2);color:var(--t3);flex:1;padding-left:8px" id="notes-subtitle-lbl">saved to session history</div>
         <button class="adp-close" onclick="closeNotesPanel()" aria-label="Close">✕</button>
       </div>
       <div style="padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:10px">
@@ -446,7 +446,7 @@
             title="JSON object: project name -> monthly budget in $. Toast + webhook (if enabled below) fire once per project per calendar month when month-to-date spend crosses it -- works even with no browser tab open."
             style="font-family:var(--font2);font-size:11px;resize:vertical"></textarea>
         </div>
-        <div id="st-project-budget-summary" style="display:flex;flex-direction:column;gap:2px;font-family:var(--font2);font-size:9px;margin:2px 0 8px"></div>
+        <div id="st-project-budget-summary" style="display:flex;flex-direction:column;gap:2px;font-family:var(--font2);font-size:11px;margin:2px 0 8px"></div>
         <div class="settings-row">
           <label class="settings-lbl">Projected month-end spend</label>
           <span id="st-projected-spend" style="font-family:var(--font2);font-size:11px;color:var(--t2)" title="Simple run-rate projection: (cost so far this month / days elapsed) x days remaining, added to cost so far">—</span>
@@ -459,8 +459,8 @@
         <div id="nc-status" style="font-size:10px;color:var(--t3);line-height:1.5;margin:0 0 6px"></div>
         <div id="nc-table" class="nc-table"></div>
         <div style="display:flex;align-items:center;gap:8px;margin:10px 0 4px">
-          <span style="font-size:9px;font-family:var(--font2);color:var(--t3);letter-spacing:1px">RECENTLY SENT</span>
-          <button class="adp-btn" onclick="_ncClear()" style="font-size:9px;padding:2px 8px;margin-left:auto">Clear</button>
+          <span style="font-size:10px;font-family:var(--font2);color:var(--t3);letter-spacing:1px">RECENTLY SENT</span>
+          <button class="adp-btn" onclick="_ncClear()" style="font-size:11px;padding:2px 8px;margin-left:auto">Clear</button>
         </div>
         <div id="nc-log" class="nc-log"></div>
         <div class="settings-section">REMOTE APPROVE</div>
@@ -601,8 +601,8 @@
           <label class="settings-toggle"><input type="checkbox" id="st-wh-ratelimit"> Plan limit (5h / weekly)</label>
         </div>
         <div class="settings-row" style="justify-content:flex-end">
-          <button class="adp-btn" onclick="testWebhook()" style="padding:4px 14px;font-size:9px">TEST WEBHOOK</button>
-          <span id="st-wh-status" style="font-size:9px;font-family:var(--font2);color:var(--t3);margin-left:8px"></span>
+          <button class="adp-btn" onclick="testWebhook()" style="padding:4px 14px;font-size:11px">TEST WEBHOOK</button>
+          <span id="st-wh-status" style="font-size:11px;font-family:var(--font2);color:var(--t3);margin-left:8px"></span>
         </div>
         <div class="settings-row" style="gap:10px">
           <label class="settings-lbl">Quiet hours</label>
@@ -632,8 +632,8 @@
           </select>
         </div>
         <div class="settings-row" style="justify-content:flex-end">
-          <button class="adp-btn" onclick="_snitchPingNow()" style="padding:4px 14px;font-size:9px">PING NOW</button>
-          <span id="st-snitch-status" style="font-size:9px;font-family:var(--font2);color:var(--t3);margin-left:8px"></span>
+          <button class="adp-btn" onclick="_snitchPingNow()" style="padding:4px 14px;font-size:11px">PING NOW</button>
+          <span id="st-snitch-status" style="font-size:11px;font-family:var(--font2);color:var(--t3);margin-left:8px"></span>
         </div>
 
         </div>
@@ -668,19 +668,19 @@
           <div style="font-size:10px;font-family:var(--font2);color:var(--t3)" id="auth-status-lbl">Loading...</div>
           <div id="auth-url-row" style="display:none;flex-direction:column;gap:5px">
             <div style="display:flex;align-items:center;gap:6px">
-              <input id="auth-url-input" readonly style="flex:1;background:rgba(var(--c-rgb),.05);border:1px solid rgba(var(--c-rgb),.15);border-radius:6px;color:var(--c);font-family:var(--font2);font-size:9px;padding:5px 8px;outline:none;cursor:pointer" onclick="this.select()" title="Click to select all">
+              <input id="auth-url-input" readonly style="flex:1;background:rgba(var(--c-rgb),.05);border:1px solid rgba(var(--c-rgb),.15);border-radius:6px;color:var(--c);font-family:var(--font2);font-size:11px;padding:5px 8px;outline:none;cursor:pointer" onclick="this.select()" title="Click to select all">
               <button class="adp-btn" onclick="_authCopyUrl()" style="white-space:nowrap">COPY URL</button>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:9px;font-family:var(--font2);color:var(--t3)">TOKEN:</span>
-              <code id="auth-token-display" style="font-size:9px;font-family:var(--font2);color:rgba(var(--c-rgb),.8);word-break:break-all"></code>
+              <span style="font-size:11px;font-family:var(--font2);color:var(--t3)">TOKEN:</span>
+              <code id="auth-token-display" style="font-size:11px;font-family:var(--font2);color:rgba(var(--c-rgb),.8);word-break:break-all"></code>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button class="adp-btn" id="auth-gen-btn" onclick="_authGenerate()" style="background:rgba(var(--c-rgb),.1);border-color:rgba(var(--c-rgb),.3);color:var(--c)">⚡ GENERATE TOKEN</button>
             <button class="adp-btn" id="auth-del-btn" onclick="_authDisable()" style="display:none;background:rgba(239,106,87,.07);border-color:rgba(239,106,87,.25);color:var(--r)">✕ DISABLE</button>
           </div>
-          <div id="auth-note" style="font-size:9px;color:var(--t3);font-family:var(--font2);line-height:1.6"></div>
+          <div id="auth-note" style="font-size:11px;color:var(--t3);font-family:var(--font2);line-height:1.6"></div>
         </div>
 
         </div>
@@ -705,28 +705,28 @@
           </div>
           <div id="tunnel-ngrok-auth-row" style="display:none;flex-direction:column;gap:5px">
             <div style="display:flex;align-items:center;gap:6px">
-              <input id="tunnel-ngrok-token-input" type="password" placeholder="ngrok authtoken" style="flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:var(--t1);font-family:var(--font2);font-size:9px;padding:5px 8px;outline:none">
+              <input id="tunnel-ngrok-token-input" type="password" placeholder="ngrok authtoken" style="flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:var(--t1);font-family:var(--font2);font-size:11px;padding:5px 8px;outline:none">
               <button class="adp-btn" onclick="_tunnelSaveNgrokToken()" style="white-space:nowrap">SAVE TOKEN</button>
             </div>
-            <div id="tunnel-ngrok-auth-msg" style="font-size:9px;font-family:var(--font2)"></div>
+            <div id="tunnel-ngrok-auth-msg" style="font-size:11px;font-family:var(--font2)"></div>
           </div>
           <div id="tunnel-status-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span id="tunnel-status-lbl" style="font-size:10px;font-family:var(--font2);color:var(--t3)">Status: OFF</span>
             <button class="adp-btn" id="tunnel-start-btn" onclick="_tunnelStart()" style="background:rgba(var(--c-rgb),.1);border-color:rgba(var(--c-rgb),.3);color:var(--c)">▶ START TUNNEL</button>
             <button class="adp-btn" id="tunnel-stop-btn" onclick="_tunnelStop()" style="display:none;background:rgba(239,106,87,.07);border-color:rgba(239,106,87,.25);color:var(--r)">■ STOP</button>
           </div>
-          <div id="tunnel-error-detail" style="display:none;font-size:9px;font-family:var(--font2);color:var(--r);word-break:break-word"></div>
+          <div id="tunnel-error-detail" style="display:none;font-size:11px;font-family:var(--font2);color:var(--r);word-break:break-word"></div>
           <div id="tunnel-url-row" style="display:none;flex-direction:column;gap:5px">
             <div style="display:flex;align-items:center;gap:6px">
-              <input id="tunnel-url-input" readonly style="flex:1;background:rgba(var(--c-rgb),.05);border:1px solid rgba(var(--c-rgb),.15);border-radius:6px;color:var(--c);font-family:var(--font2);font-size:9px;padding:5px 8px;outline:none;cursor:pointer" onclick="this.select()" title="Click to select">
+              <input id="tunnel-url-input" readonly style="flex:1;background:rgba(var(--c-rgb),.05);border:1px solid rgba(var(--c-rgb),.15);border-radius:6px;color:var(--c);font-family:var(--font2);font-size:11px;padding:5px 8px;outline:none;cursor:pointer" onclick="this.select()" title="Click to select">
               <button class="adp-btn" onclick="_tunnelCopyUrl()" style="white-space:nowrap">COPY</button>
             </div>
-            <div style="font-size:9px;color:var(--t3);font-family:var(--font2)">
+            <div style="font-size:11px;color:var(--t3);font-family:var(--font2)">
               Token: <code id="tunnel-token-note" style="color:rgba(var(--c-rgb),.7)"></code>
             </div>
           </div>
           <div id="tunnel-dl-row" style="display:none;flex-direction:column;gap:4px">
-            <div style="font-size:9px;font-family:var(--font2);color:var(--t3)" id="tunnel-dl-lbl">Downloading cloudflared...</div>
+            <div style="font-size:11px;font-family:var(--font2);color:var(--t3)" id="tunnel-dl-lbl">Downloading cloudflared...</div>
             <div style="height:3px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden">
               <div id="tunnel-dl-bar" style="height:100%;width:0%;background:rgba(var(--c-rgb),.7);border-radius:999px;transition:width .3s"></div>
             </div>
@@ -737,7 +737,7 @@
 
         <div class="settings-pane" data-pane="remote" style="display:none">
         <div class="settings-section">REMOTE MACHINES</div>
-        <div style="font-size:9px;font-family:var(--font2);color:var(--t3);line-height:1.5;margin-bottom:6px">
+        <div style="font-size:11px;font-family:var(--font2);color:var(--t3);line-height:1.5;margin-bottom:6px">
           Shows sessions and agents from other machines running AOC (same LAN). The target machine needs a generated token (REMOTE ACCESS above) even for pure LAN access — without a token it refuses even a LAN request. View-only: Force Stop only ever works on this machine.
         </div>
         <div class="settings-row">
@@ -745,7 +745,7 @@
           <input class="settings-input" id="st-local-machine-name" type="text" placeholder="e.g. Desktop" style="max-width:160px">
         </div>
         <div id="remote-machines-list" style="display:flex;flex-direction:column;gap:6px;margin:4px 0"></div>
-        <button class="adp-btn" id="btn-add-remote-machine" onclick="_addRemoteMachineRow()" style="align-self:flex-start;font-size:9px;padding:3px 12px">+ ADD MACHINE</button>
+        <button class="adp-btn" id="btn-add-remote-machine" onclick="_addRemoteMachineRow()" style="align-self:flex-start;font-size:11px;padding:3px 12px">+ ADD MACHINE</button>
         </div>
 
         <div class="settings-pane" data-pane="people" style="display:none"><div id="people-area"></div></div>
@@ -753,9 +753,9 @@
         <div class="settings-section">LICENSE</div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
           <span id="license-tier-badge" style="font-family:var(--font2);font-size:10px;letter-spacing:.08em;padding:3px 10px;border-radius:20px"></span>
-          <span id="license-email-note" style="font-size:9px;font-family:var(--font2);color:var(--t3)"></span>
+          <span id="license-email-note" style="font-size:11px;font-family:var(--font2);color:var(--t3)"></span>
         </div>
-        <div style="font-size:9px;font-family:var(--font2);color:var(--t3);line-height:1.5;margin-bottom:10px">
+        <div style="font-size:11px;font-family:var(--font2);color:var(--t3);line-height:1.5;margin-bottom:10px">
           Free covers every live view, local History &amp; Analytics, native toast notifications, backups, and the terminal grid.
           Pro unlocks Remote Machines, the remote-access tunnel, webhook delivery, per-project monthly budgets, and CSV exports.
         </div>
@@ -767,14 +767,14 @@
             <input id="license-key-input" class="settings-input" type="text" placeholder="AOC-PRO-..." style="flex:1;font-family:var(--font2)">
             <button class="adp-btn" onclick="_activateLicense()" style="white-space:nowrap">ACTIVATE</button>
           </div>
-          <a href="#" onclick="return false" id="license-buy-link" style="font-size:9px;font-family:var(--font2);color:var(--c);text-decoration:underline;text-decoration-style:dotted;align-self:flex-start">Buy Pro →</a>
+          <a href="#" onclick="return false" id="license-buy-link" style="font-size:11px;font-family:var(--font2);color:var(--c);text-decoration:underline;text-decoration-style:dotted;align-self:flex-start">Buy Pro →</a>
         </div>
-        <div id="license-msg" style="font-size:9px;font-family:var(--font2);margin-top:8px"></div>
+        <div id="license-msg" style="font-size:11px;font-family:var(--font2);margin-top:8px"></div>
         </div>
 
         <div class="settings-pane" data-pane="infra" style="display:none">
         <div class="settings-section">INFRASTRUCTURE HEALTH</div>
-        <div style="font-size:9px;font-family:var(--font2);color:var(--t3);line-height:1.5;margin-bottom:6px">
+        <div style="font-size:11px;font-family:var(--font2);color:var(--t3);line-height:1.5;margin-bottom:6px">
           watchdog.py restarts monitor.py when it hangs; sentinel.py watches over watchdog.py. This panel shows their live status without needing to check the log files by hand.
           For this process's own uptime/memory/history.db size/backups see
           <a href="#" onclick="closeSettings();setView('diag');return false" style="color:var(--c);text-decoration:underline;text-decoration-style:dotted">DIAG →</a>
@@ -785,7 +785,7 @@
             <span style="font-family:var(--font2);font-size:10px;letter-spacing:.06em;color:var(--t2)">WATCHDOG</span>
             <span id="infra-wd-status" style="font-family:var(--font2);font-size:10px;margin-left:auto"></span>
           </div>
-          <div id="infra-wd-detail" style="font-size:9px;color:var(--t3);font-family:var(--font2)"></div>
+          <div id="infra-wd-detail" style="font-size:11px;color:var(--t3);font-family:var(--font2)"></div>
         </div>
         <div style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);margin-bottom:8px">
           <div style="display:flex;align-items:center;gap:6px">
@@ -793,30 +793,30 @@
             <span style="font-family:var(--font2);font-size:10px;letter-spacing:.06em;color:var(--t2)">SENTINEL</span>
             <span id="infra-sn-status" style="font-family:var(--font2);font-size:10px;margin-left:auto"></span>
           </div>
-          <div id="infra-sn-detail" style="font-size:9px;color:var(--t3);font-family:var(--font2)"></div>
+          <div id="infra-sn-detail" style="font-size:11px;color:var(--t3);font-family:var(--font2)"></div>
         </div>
-        <div style="font-size:9px;color:var(--t3);font-family:var(--font2);margin-bottom:8px">Monitor running: <span id="infra-uptime"></span></div>
+        <div style="font-size:11px;color:var(--t3);font-family:var(--font2);margin-bottom:8px">Monitor running: <span id="infra-uptime"></span></div>
         <div class="settings-row">
           <label class="settings-lbl">Backup retention (days)</label>
           <input class="settings-input" id="st-backup-retention" type="number" min="1" max="365" step="1" title="history.db snapshots older than this are auto-deleted every hour. Corrupt backups are always kept for inspection regardless of age.">
         </div>
-        <div id="infra-backup-summary" style="font-size:9px;color:var(--t3);font-family:var(--font2)"></div>
+        <div id="infra-backup-summary" style="font-size:11px;color:var(--t3);font-family:var(--font2)"></div>
         <div class="settings-row">
           <label class="settings-lbl">Agent retention (hours)</label>
           <input class="settings-input" id="st-agent-retention" type="number" min="1" max="23" step="1" title="Completed/errored subagents older than this are auto-cleared every ~15min, keeping TIMELINE/SUMMARY/GRAPH/HEAT/TREE showing recent activity instead of growing forever. Capped under 24h since completion times are stored as time-of-day only (no date).">
         </div>
-        <div id="infra-agent-retention-summary" style="font-size:9px;color:var(--t3);font-family:var(--font2)"></div>
+        <div id="infra-agent-retention-summary" style="font-size:11px;color:var(--t3);font-family:var(--font2)"></div>
         <div class="settings-row">
           <label class="settings-lbl" title="How often an agent's start was only ever caught by the transcript fallback scanner instead of Claude Code's own PreToolUse hook, and whether that correlates with more sessions running at once">Hook reliability</label>
-          <span id="infra-hook-reliability" style="font-size:9px;color:var(--t3);font-family:var(--font2)">—</span>
+          <span id="infra-hook-reliability" style="font-size:11px;color:var(--t3);font-family:var(--font2)">—</span>
         </div>
         <div class="settings-row">
           <label class="settings-lbl" title="Every webhook event AOC actually dispatched, from logs/alert_audit.log">Alerts fired (7d)</label>
-          <span id="infra-alert-audit" style="font-size:9px;color:var(--t3);font-family:var(--font2)">—</span>
+          <span id="infra-alert-audit" style="font-size:11px;color:var(--t3);font-family:var(--font2)">—</span>
         </div>
         <div class="settings-row">
           <label class="settings-lbl" title="Every Force Stop call, successful or refused, from logs/kill_audit.log">Force stops (7d)</label>
-          <span id="infra-kill-audit" style="font-size:9px;color:var(--t3);font-family:var(--font2)">—</span>
+          <span id="infra-kill-audit" style="font-size:11px;color:var(--t3);font-family:var(--font2)">—</span>
         </div>
         </div>
 

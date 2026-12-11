@@ -14,8 +14,12 @@ function _mnavToggleLogs(force){
   const btn=document.getElementById('mnav-logs');
   if(btn) btn.classList.toggle('active', _mnavLogsOpen);
 }
+/* A phone-sized window (the layout's own breakpoint). */
+function _isPhoneWidth(){
+  return typeof matchMedia==='function'&&matchMedia('(max-width: 768px)').matches;
+}
 function _savePrefs(){
-  try{ localStorage.setItem('aoc_prefs',JSON.stringify({view:currentView,list:listMode,sf:statusFilter,muted:_soundMuted,theme:_theme,collapsed:[..._collapsedIds],pinned:[..._pinnedIds],bays:[..._collapsedBays],panelCollapsed:_panelCollapsed,viz:_vizView,today:1,cc:1,pal:typeof _paletteRecent!=='undefined'?_paletteRecent:[]})); }catch(e){}
+  try{ localStorage.setItem('aoc_prefs',JSON.stringify({view:currentView,list:listMode,sf:statusFilter,muted:_soundMuted,theme:_theme,collapsed:[..._collapsedIds],pinned:[..._pinnedIds],bays:[..._collapsedBays],panel:_panelPref,viz:_vizView,today:1,cc:1,pal:typeof _paletteRecent!=='undefined'?_paletteRecent:[]})); }catch(e){}
 }
 function _loadPrefs(){
   try{
@@ -27,8 +31,9 @@ function _loadPrefs(){
     if(v==='cards') v=(p.cardsTab==='cli')?'cli':'agents';
     // TODAY is the home view: first run, and once for prefs saved before it existed
     if(!v||!p.today) v='today';
-    // COMMAND is the home view since the Command Center redesign (once for older prefs)
-    if(!p.cc) v='command';
+    // COMMAND is the home view since the Command Center redesign (once for older
+    // prefs); on a phone it's TODAY -- what needs you, without a globe first (UX-009)
+    if(!p.cc) v=_isPhoneWidth()?'today':'command';
     if(p.list)  listMode=p.list;
     if(p.sf && p.sf!=='all') statusFilter=p.sf;
     if(p.muted) { _soundMuted=true; _applyMuteUI(); }
@@ -38,7 +43,10 @@ function _loadPrefs(){
     if(_isVizView(p.viz)) _vizView=p.viz;
     if(Array.isArray(p.bays)) _collapsedBays=new Set(p.bays.filter(k=>typeof k==='string'));
     if(Array.isArray(p.pal)) _paletteRecent=p.pal.filter(k=>typeof k==='string').slice(0,8);
-    if(p.panelCollapsed){ _panelCollapsed=true; document.querySelector('.root').classList.add('panel-collapsed'); const btn=document.getElementById('panel-toggle-btn'); if(btn) btn.textContent='▶'; }
+    // the right panel: one choice for Command Center, one for the rest;
+    // a panel folded with the old single switch stays folded everywhere
+    if(p.panel&&typeof p.panel==='object') _panelPref={cc:!!p.panel.cc, other:p.panel.other!==false};
+    else if(p.panelCollapsed) _panelPref={cc:true, other:true};
     // Last: setView() calls _savePrefs(), so running it before the state
     // above was restored wrote them back empty -- pinned/collapsed/panel state
     // survived one reload and was gone on the next.
@@ -102,6 +110,7 @@ function _vizSwitchHtml(v){
 function setView(v){
   currentView=v;
   _savePrefs();
+  _panelApply(v);
   const areas = { command:'block', today:'block', inbox:'block', orch:'block', timeline:'flex', summary:'flex', graph:'flex', heat:'flex', tree:'flex', history:'flex', term:'flex' };
   ['command-area','today-area','inbox-area','orch-area','timeline-area','summary-area','graph-area','heat-area','diag-area','tree-area','history-area','term-area'].forEach(id=>{
     const key=id.replace('-area','');
@@ -210,6 +219,7 @@ function _ccRing(pct, label){
 }
 /* Pure: html of every COMMAND panel. sr = /status, d = _ccData, nowS = epoch
    s, todayStr = local YYYY-MM-DD, notifs = the event log (oldest first). */
+/* d.needs = _needsYouCount (the Inbox's number); left out = waiting sessions. */
 function _commandParts(sr, d, nowS, todayStr, notifs){
   sr=sr||{}; d=d||{};
   const money=v=>'$'+(Number(v)||0).toFixed(2);
@@ -217,6 +227,7 @@ function _commandParts(sr, d, nowS, todayStr, notifs){
   const nameOf=s=>s.display_name||s.project||(s.cwd||'').split(/[\\/]/).filter(Boolean).pop()||String(s.id||'').slice(0,8);
   const sessions=(sr.sessions_list||[]).filter(s=>s&&s.session_active!==false);
   const waiting=_waitingSessions(sessions, 0);
+  const needs=d.needs!=null?d.needs:waiting.length;
   const running=(sr.agents||[]).filter(a=>a.status==='running');
   const an=d.an||{}, todayCost=(an.today&&an.today.cost)||0;
   const wins=((sr.rate_limits||{}).windows)||[];
@@ -229,7 +240,7 @@ function _commandParts(sr, d, nowS, todayStr, notifs){
   parts.ov=[
     ovRow('term','','Claude Code',sessions.length?pl(sessions.length,'session')+' open':'No session open',sessions.length?'ok':'info'),
     ovRow('agents','purple','Agents',running.length?`${running.length} running`:'Idle',running.length?'ok':'info'),
-    ovRow('bell','amber','Needs you',waiting.length?`${waiting.length} waiting`:'Nothing waiting',waiting.length?'warn':'ok'),
+    ovRow('bell','amber','Needs you',needs?`${needs} in Inbox`:'Nothing waiting',needs?'warn':'ok'),
     ovRow('gauge','green','Plan limit',pct5==null?'No data yet':(w5.status==='hit'?'Limit reached':`${pct5}% of the 5-hour window${fc5?` · limit in ${fc5.inTxt}`:''}`),pct5==null?'info':w5.status==='hit'||pct5>=90?'bad':pct5>=80||(fc5&&fc5.soon)?'warn':'ok'),
     ovRow('coin','pink','Spend today',money(todayCost),'info'),
     ovRow('shield','blue','Watchdog',wd?(wd.pid_alive?'Running':'Not running'):'Checking…',wd?(wd.pid_alive?'ok':'bad'):'info'),
@@ -364,7 +375,8 @@ async function renderCommand(sr){
   if(!document.getElementById('cc-ov')) el.innerHTML=_commandShell();
   const paint=()=>{
     if(currentView!=='command') return;
-    const p=_commandParts(lastStatus||sr, _ccData, Date.now()/1000, _localDateStr(), _notifHistory);
+    const s=lastStatus||sr;
+    const p=_commandParts(s, Object.assign({}, _ccData, {needs:_needsYouCount(s, Date.now()/1000, _bgDead(_bgAgents), _wtStranded)}), Date.now()/1000, _localDateStr(), _notifHistory);
     [['cc-ov','ov'],['cc-hero-txt','hero'],['cc-hero-stats','heroStats'],['cc-feed','feed'],['cc-ags','ags'],['cc-tl','tl'],['cc-sys','sys'],['cc-cache','cache'],['cc-models','models'],['cc-models-n','modelsN'],['cc-foot','foot']]
       .forEach(([id,k])=>{ const n=document.getElementById(id); if(n&&_ccPainted.get(n)!==p[k]){ n.innerHTML=p[k]; _ccPainted.set(n,p[k]); } });
     _ccGlobeRun();
@@ -523,49 +535,49 @@ function _ccGlobeRun(){
 /* Sidebar badges + the "needs you" block, and the topbar status pill. */
 function _sbUpdate(sr){
   const sessions=((sr&&sr.sessions_list)||[]).filter(s=>s&&s.session_active!==false);
-  const waiting=_waitingSessions(sessions,0);
   const running=((sr&&sr.agents)||[]).filter(a=>a.status==='running').length;
   const set=(id,v,warn)=>{ const e=document.getElementById(id); if(e){ e.textContent=v?String(v):''; e.classList.toggle('warn',!!warn); } };
-  set('sb-n-today', waiting.length, true);
   _wtStrandedTick();
   _bgAgentsTick();
-  const bgDead=_bgDead(_bgAgents);
-  const inbox=_inboxItems(sr, Date.now()/1000).length+bgDead.length+_bgStrandedLeft(bgDead, _wtStranded).length;
-  /* an Orchestrate agent's held command (orch_holds) needs you too */
+  /* one number for "needs you": the Inbox's (UX-003) */
+  const needs=_needsYouCount(sr, Date.now()/1000, _bgDead(_bgAgents), _wtStranded);
   const orch=((sr&&sr.orch_attention)||[]).length+((sr&&sr.orch_holds)||[]).length;
-  set('sb-n-inbox', inbox+orch, true);
-  set('mnav-n-inbox', inbox+orch, true);
+  set('sb-n-inbox', needs, true);
+  set('mnav-n-inbox', needs, true);
   set('sb-n-orch', orch, true);
   set('sb-n-agents', running, false);
   set('sb-n-cli', sessions.length, false);
   const box=document.getElementById('sb-attn');
   if(box){
-    box.classList.toggle('warn', waiting.length>0);
+    box.classList.toggle('warn', needs>0);
     const n=document.getElementById('sb-attn-n'), t=document.getElementById('sb-attn-txt');
-    if(n) n.textContent=String(waiting.length);
-    if(t) t.textContent=waiting.length?`${waiting.length===1?'A session is':waiting.length+' sessions are'} waiting on you`:(sessions.length?'All sessions are working':'No session open');
+    if(n) n.textContent=String(needs);
+    if(t) t.textContent=needs?`${needs===1?'1 thing needs':needs+' things need'} you -- open Inbox`:(sessions.length?'All sessions are working':'No session open');
   }
 }
-/* Pure: the status pill's state. */
-function _ccPillState(sr, ageMs){
-  if(!sr||ageMs>20000) return ['off','OFFLINE'];
-  const wd=((sr.infra_health||{}).watchdog)||null;
-  if((wd&&!wd.pid_alive)||((sr.agents||[]).some(a=>a.status==='error'))) return ['bad','DEGRADED'];
-  if((((sr.infra_health||{}).hooks_bad)||[]).length) return ['attn','CHECK HOOKS'];
-  const sessions=(sr.sessions_list||[]).filter(s=>s&&s.session_active!==false);
-  if(_waitingSessions(sessions,0).length) return ['attn','ATTENTION'];
-  return ['ok','OPTIMAL'];
+/* Pure: the status pill -> [class, label, tooltip, view a click opens ('' = none)].
+   Red (DEGRADED) is only about AOC itself; what needs you is ATTENTION with
+   the Inbox's count (needs = _needsYouCount; left out = only waiting sessions). */
+function _ccPillState(sr, ageMs, needs){
+  if(!sr||ageMs>20000) return ['off','OFFLINE','No update from AOC for over 20 s -- it may be restarting',''];
+  const ih=sr.infra_health||{}, wd=ih.watchdog||null;
+  if(wd&&!wd.pid_alive) return ['bad','DEGRADED',"The watchdog isn't running: if AOC hangs, nothing restarts it -- click for Health",'diag'];
+  const bad=ih.hooks_bad||[];
+  if(bad.length) return ['attn','CHECK HOOKS','Not set up: '+bad.join(', ')+' -- click for Health → Repair','diag'];
+  const n=needs!=null?needs:_waitingSessions((sr.sessions_list||[]).filter(s=>s&&s.session_active!==false),0).length;
+  if(n) return ['attn','ATTENTION · '+n,`${n===1?'1 thing needs':n+' things need'} you -- click for Inbox`,'inbox'];
+  return ['ok','OPTIMAL','AOC is running and nothing needs you',''];
 }
 function _ccPillUpdate(){
   const el=document.getElementById('cc-pill');
   if(!el) return;
-  const [cls,label]=_ccPillState(lastStatus, Date.now()-_ccStatusAt);
+  const needs=lastStatus?_needsYouCount(lastStatus, Date.now()/1000, _bgDead(_bgAgents), _wtStranded):0;
+  const [cls,label,tip,view]=_ccPillState(lastStatus, Date.now()-_ccStatusAt, needs);
   el.className='cc-pill '+cls;
-  const b=el.querySelector('b'); if(b) b.innerHTML='<i></i>'+label;
-  const bad=((((lastStatus||{}).infra_health)||{}).hooks_bad)||[];
-  el.title=label==='CHECK HOOKS'?'Not set up: '+bad.join(', ')+' -- click for Health → Repair':'';
-  el.style.cursor=label==='CHECK HOOKS'?'pointer':'';
-  el.onclick=label==='CHECK HOOKS'?()=>setView('diag'):null;
+  const b=el.querySelector('b'); if(b) b.innerHTML='<i></i>'+escHtml(label);
+  el.title=tip;
+  el.style.cursor=view?'pointer':'';
+  el.onclick=view?()=>setView(view):null;
 }
 setInterval(_ccPillUpdate, 5000);
 

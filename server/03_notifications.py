@@ -188,13 +188,16 @@ def _notification_suppressed(project: str) -> bool:
 #   quiet:   quiet hours + muted projects apply. Off for things you asked
 #            to be told about right away (held prompts) or that are
 #            account-level housekeeping (updates, digest).
-#   default: toast/push state until changed in Settings.
+#   default: toast/push state until changed in Settings. Out of the box a
+#            phone only buzzes for what needs a person (UX-008): a prompt,
+#            a question, a cap, an error, a stuck session; the rest is
+#            push off (still a toast and in the Notification center).
 _NOTIFY_TYPES = [
-    {"key": "done", "group": "Agents", "label": "Agent finished", "channels": ("toast", "push", "webhook"),
+    {"key": "done", "default": {"push": False}, "group": "Agents", "label": "Agent finished", "channels": ("toast", "push", "webhook"),
      "webhook": "done", "sample": ("✓ Sample agent", "Completed successfully")},
     {"key": "error", "group": "Agents", "label": "Agent error", "channels": ("toast", "push", "webhook"),
      "webhook": "error", "sample": ("✗ Sample agent", "Tool failed: example error")},
-    {"key": "stuck", "group": "Agents", "label": "Agent stalled (no task progress 5 min)", "channels": ("toast", "push", "webhook"),
+    {"key": "stuck", "default": {"push": False}, "group": "Agents", "label": "Agent stalled (no task progress 5 min)", "channels": ("toast", "push", "webhook"),
      "webhook": "stuck", "sample": ("⏸ Sample agent", "No task progress for 5+ min")},
     {"key": "session_loop", "group": "Sessions", "label": "Session looks stuck (going round in circles)", "channels": ("toast", "push", "webhook"),
      "webhook": "session_loop", "legacy": "stuck", "sample": ("⟳ Sample session looks stuck", "Same command failed 3 times")},
@@ -210,25 +213,25 @@ _NOTIFY_TYPES = [
      "quiet": False, "sample": ("💬 Sample session asks", "Should I commit this?")},
     {"key": "queue", "group": "Sessions", "label": "Queued task started / failed", "channels": ("toast", "push"),
      "quiet": False, "sample": ("▶ Queued task started · project", "Run the tests and fix failures")},
-    {"key": "burn_spike", "group": "Cost", "label": "Token burn spike", "channels": ("toast", "push", "webhook"),
+    {"key": "burn_spike", "default": {"push": False}, "group": "Cost", "label": "Token burn spike", "channels": ("toast", "push", "webhook"),
      "webhook": "burn_spike", "sample": ("⚡ Sample session", "Burn spike: 42000 tok/min (avg 9000)")},
-    {"key": "cost_spike", "group": "Cost", "label": "Session cost spike vs project average", "channels": ("toast", "push", "webhook"),
+    {"key": "cost_spike", "default": {"push": False}, "group": "Cost", "label": "Session cost spike vs project average", "channels": ("toast", "push", "webhook"),
      "webhook": "cost_spike", "sample": ("💰 Sample session", "Cost spike: $12.40 (project avg $3.10)")},
     {"key": "budget_alert", "group": "Cost", "label": "Monthly project budget exceeded", "channels": ("toast", "push", "webhook"),
      "webhook": "budget_alert", "sample": ("💸 project", "Monthly budget exceeded: $52.00 of $50.00")},
     {"key": "budget_cap", "group": "Cost", "label": "Hard budget cap reached (tool calls blocked)", "channels": ("toast", "push", "webhook"),
      "webhook": "budget_cap", "legacy": "budget_alert", "quiet": False, "sample": ("⛔ Budget cap · Sample session", "$5.02 of $5.00 -- tool calls are blocked")},
-    {"key": "rate_limit", "group": "Cost", "label": "Plan limit (5 h / weekly)", "channels": ("toast", "push", "webhook"),
+    {"key": "rate_limit", "default": {"push": False}, "group": "Cost", "label": "Plan limit (5 h / weekly)", "channels": ("toast", "push", "webhook"),
      "webhook": "rate_limit", "sample": ("Plan limit · 5-hour at 80 %", "Resets in 1h 20m")},
     {"key": "limit_soon", "group": "Cost", "label": "Plan limit runs out within 30 min at this pace", "channels": ("toast", "push"),
      "sample": ("⏳ 5-hour limit in ~25 min at this pace", "Now 87 % · resets 21:00 · pause new agents or switch to a cheaper model")},
-    {"key": "weekly_digest", "group": "Cost", "label": "Cost / activity digest", "channels": ("toast", "push", "webhook"),
+    {"key": "weekly_digest", "default": {"push": False}, "group": "Cost", "label": "Cost / activity digest", "channels": ("toast", "push", "webhook"),
      "webhook": "weekly_digest", "quiet": False, "sample": ("AOC Digest", "12 sessions, $48.20 (+5% vs last week), 1 errors this week")},
     {"key": "orchestration", "group": "Orchestration", "label": "Orchestration needs you (a plan, an OK for a sensitive task, results to merge)",
      "channels": ("toast", "push"), "sample": ("🤖 Plan ready for your OK", "Add CSV export to the reports page")},
-    {"key": "update", "group": "AOC", "label": "AOC update available", "channels": ("toast", "push"),
+    {"key": "update", "default": {"push": False}, "group": "AOC", "label": "AOC update available", "channels": ("toast", "push"),
      "quiet": False, "sample": ("AOC", "AOC 1.0.999 is available.")},
-    {"key": "cc_version", "group": "AOC", "label": "New Claude Code version seen", "channels": ("toast", "push"),
+    {"key": "cc_version", "default": {"push": False}, "group": "AOC", "label": "New Claude Code version seen", "channels": ("toast", "push"),
      "quiet": False, "sample": ("AOC", "New Claude Code version detected: 9.9.9")},
     {"key": "backup", "group": "AOC", "label": "History backup failed its check", "channels": ("toast", "push"),
      "quiet": False, "sample": ("AOC Backup", "History DB backup failed integrity check")},

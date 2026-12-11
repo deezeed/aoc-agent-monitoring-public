@@ -19,6 +19,9 @@ for node in ast.parse(src).body:
 names = [n for n in names if n.startswith(("_orch", "_ORCH", "ORCH_"))]
 
 data_dir = tempfile.mkdtemp()
+# the run flow below runs on API billing (the default with a key) whatever this
+# machine has; billing itself is tested further down
+os.environ.setdefault("ANTHROPIC_API_KEY", "sk-test")
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 base_g = {"os": os, "json": json, "re": re, "time": time, "sqlite3": sqlite3, "subprocess": subprocess,
           "threading": threading, "_NO_WINDOW": NO_WINDOW, "AOC_DATA_DIR": data_dir,
@@ -1091,8 +1094,25 @@ c.check("an empty credit balance explained", "switch Orchestrate's billing to yo
 setf = tempfile.mkdtemp()
 g["ORCH_SETTINGS_FILE"] = os.path.join(setf, "s.json")
 g["_load_json_file"] = lambda path, default=None: (json.load(open(path)) if os.path.exists(path) else default)
-c.check("settings: api by default, saved, refused when unknown", O["_orch_settings"]()["billing"] == "api"
-        and O["_orch_settings_save"]({"billing": "subscription"})["billing"] == "subscription"
+_old_key = os.environ.pop("ANTHROPIC_API_KEY", None)
+try:
+    no_key = O["_orch_settings"]()
+    os.environ["ANTHROPIC_API_KEY"] = "sk-test"
+    with_key = O["_orch_settings"]()
+    O["_orch_settings_save"]({"rules": "x"})
+    after_rules = O["_orch_settings"]()
+finally:
+    os.environ.pop("ANTHROPIC_API_KEY", None)
+    if _old_key is not None:
+        os.environ["ANTHROPIC_API_KEY"] = _old_key
+c.check("settings: not chosen -> subscription without a key, the key with one; saving rules doesn't fix it",
+        no_key["billing"] == "subscription" and not no_key["billing_chosen"]
+        and with_key["billing"] == "api" and not with_key["billing_chosen"]
+        and after_rules["billing"] == "api" and not after_rules["billing_chosen"])
+O["_orch_settings_save"]({"rules": ""})
+c.check("settings: chosen billing saved, refused when unknown",
+        O["_orch_settings_save"]({"billing": "subscription"})["billing"] == "subscription"
+        and O["_orch_settings"]()["billing_chosen"]
         and O["_orch_settings"]()["billing"] == "subscription" and not O["_orch_settings_save"]({"billing": "free"})["ok"])
 O["_orch_settings_save"]({"billing": "api"})
 shutil.rmtree(setf, ignore_errors=True)

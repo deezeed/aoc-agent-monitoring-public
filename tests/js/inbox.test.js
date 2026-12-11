@@ -9,7 +9,8 @@ const { Checker } = require('./lib/check');
 const src = readMonitorSource();
 eval(src.match(/const _INBOX_KINDS=\{[\s\S]*?\};/)[0].replace(/^const /, 'var '));
 for (const f of ['escHtml', 'jsq', '_fmtDurationDHM', '_lastMessageInfo', '_waitLabel', '_permAskHtml', '_replyAllowed', '_replyAskHtml',
-                 '_budgetBadgeHtml', '_loopBadgeHtml', '_ctxSaveHtml', '_ctxMeterHtml', '_inboxItems', '_inboxHtml', '_bgStrandedLeft', '_bgAgentsHtml'])
+                 '_budgetBadgeHtml', '_loopBadgeHtml', '_ctxSaveHtml', '_ctxMeterHtml', '_inboxItems', '_inboxHtml', '_bgStrandedLeft', '_bgAgentsHtml',
+                 '_failedAgents', '_needsYouCount', '_failedAgentsHtml'])
   eval(extractFunction(src, f));
 
 const c = new Checker();
@@ -61,7 +62,20 @@ const oh = _inboxHtml([], now, [], [], orch);
 c.check('orchestration only: counted, block under the header, no "All clear"', oh.includes('1 thing needs you') && !oh.includes('All clear')
   && !oh.includes('Nothing needs you') && oh.indexOf('ib-head') < oh.indexOf('or-inbox') && oh.includes('Add &lt;export&gt;'));
 c.check('orchestration + sessions: both counted', _inboxHtml(items, now, [], [], orch).includes(`${items.length + 1} things need you`));
-c.check('renderInbox passes orch_attention and the workers\' held commands into the Inbox',
-  src.includes('_bgDead(_bgAgents), sr.orch_attention, sr.orch_holds)'));
+c.check('renderInbox passes orch_attention, the workers\' held commands and failed agents into the Inbox',
+  src.includes('bgDead, sr.orch_attention, sr.orch_holds, _failedAgents(sr, bgDead))'));
+// failed agents: in the Inbox until dismissed, counted once (not again when a dead background agent shows it)
+const fsr = { sessions_list: sessions, agents: [{ id: 'ag_1', status: 'error', name: 'Fix <tests>', error_message: 'boom', machine: 'pc' },
+  { id: 'ag_2', status: 'error', name: 'bg one' }, { id: 'ag_3', status: 'done' }, { id: 'ag_4', status: 'running' }] };
+const bgDead = [{ id: 'x', aoc_id: 'ag_2', state: 'failed', name: 'bg one' }];
+const failed = _failedAgents(fsr, bgDead);
+c.check('failed agents: errors only, minus those shown as background agents', failed.map(a => a.id).join() === 'ag_1'
+  && _failedAgents(fsr, []).length === 2 && _failedAgents(null, null).length === 0);
+const fh = _inboxHtml([], now, [], [], [], [], failed);
+c.check('failed agent card: escaped, error shown, Dismiss with its machine, counted', fh.includes('Fix &lt;tests&gt;') && fh.includes('boom')
+  && fh.includes(`dismissAgent(${jsq('ag_1')},${jsq('pc')})`) && fh.includes('1 thing needs you') && !fh.includes('All clear'));
+const orchSr = Object.assign({}, fsr, { orch_attention: orch, orch_holds: [{ id: 'h' }] });
+c.check('needs-you count = everything the Inbox lists', _needsYouCount(orchSr, now, bgDead, [{ id: 'w1' }]) === items.length + 1 + 1 + 1 + 2
+  && _needsYouCount(null, now) === 0);
 c.check('page has Inbox nav, area, hotkey, palette', ['id="vt-inbox"', 'id="inbox-area"', 'id="mnav-inbox"', "case 'J': setView('inbox')", "['inbox','Inbox']"].every(x => src.includes(x)));
 c.finish();

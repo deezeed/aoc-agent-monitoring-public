@@ -13,7 +13,7 @@ const c = new Checker();
 
 c.check('money: big -> whole dollars', _fmtMoney(1234.5) === '$1,235');
 c.check('money: dollars -> cents', _fmtMoney(56.7) === '$56.70');
-c.check('money: sub-dollar -> 4 decimals', _fmtMoney(0.01234) === '$0.0123');
+c.check('money: sub-dollar -> cents', _fmtMoney(0.01234) === '$0.01');
 c.check('money: null -> dash', _fmtMoney(null) === '—');
 c.check('tokens short', _fmtTokShort(277086) === '277k' && _fmtTokShort(2.6e9) === '2.6B' && _fmtTokShort(12) === '12');
 

@@ -2,7 +2,7 @@
 function _replayBtnHtml(s){
   if(!s||!s.id) return '';
   const label=s.display_name||s.project||'this session';
-  return `<button class="chg-btn rp-btn" onclick="event.stopPropagation();openReplay(${jsq(s.id)},${jsq(s.machine||'')},${jsq(label)})" title="Replay this session step by step: prompts, tool calls, errors, commits and what each step cost">▶</button>`;
+  return `<button class="chg-btn rp-btn" onclick="event.stopPropagation();openReplay(${jsq(s.id)},${jsq(s.machine||'')},${jsq(label)})" title="Replay this session step by step: prompts, tool calls, errors, commits and what each step cost">▶ Replay</button>`;
 }
 const _RP_GLYPH={prompt:'›',command:'/',text:'◆',tool:'⚙'};
 /* Pure: which steps a filter shows. */
@@ -91,7 +91,7 @@ function _replayPlay(){
 function _changesBtnHtml(s){
   if(!s||!s.edited_count) return '';
   const label=s.display_name||s.project||'this session';
-  return `<button class="chg-btn" onclick="event.stopPropagation();openSessionChanges(${jsq(s.id)},${jsq(s.machine||'')},${jsq(label)})" title="Uncommitted changes in the ${s.edited_count} file${s.edited_count===1?'':'s'} this session edited">Δ ${s.edited_count}</button>`;
+  return `<button class="chg-btn" onclick="event.stopPropagation();openSessionChanges(${jsq(s.id)},${jsq(s.machine||'')},${jsq(label)})" title="Uncommitted changes in the ${s.edited_count} file${s.edited_count===1?'':'s'} this session edited">Δ ${s.edited_count} file${s.edited_count===1?'':'s'}</button>`;
 }
 /* Pure: the Changes panel body from GET /session_changes. */
 function _sessionChangesHtml(d, sid, machine){
@@ -201,7 +201,7 @@ function _askAnswerHtml(entry){
   const p=entry.period||{};
   const meta=[p.label?`${escHtml(p.label)}${p.from?` (${escHtml(p.from)}${p.to&&p.to!==p.from?' – '+escHtml(p.to):''})`:''}`:'',
     entry.model==='sonnet'?'Sonnet':'',
-    entry.cached?'cached answer':(entry.cost!=null?'$'+(Number(entry.cost)||0).toFixed(3):'')].filter(Boolean).join(' · ');
+    entry.cached?'cached answer':(entry.cost!=null?_fmtMoney(Number(entry.cost)||0):'')].filter(Boolean).join(' · ');
   return `<div class="ask-answer">${html}${meta?`<div class="ask-meta">${meta}</div>`:''}</div>`;
 }
 /* Pure: the whole overlay body (state = _askState). */
@@ -338,7 +338,7 @@ function renderSummary(data){
   const done=agents.filter(a=>a.status==='done').length;
   const errors=agents.filter(a=>a.status==='error').length;
   const totalTokens=agents.reduce((s,a)=>s+(a.tokens_used||0),0);
-  const cost=agents.reduce((s,a)=>s+_agentCost(a),0).toFixed(4);
+  const cost=agents.reduce((s,a)=>s+_agentCost(a),0);
   const allTasks=agents.flatMap(a=>a.tasks||[]);
   const doneTasks=allTasks.filter(t=>t.done).length;
   const seen=new Set(); const allFiles=[];
@@ -378,7 +378,7 @@ function renderSummary(data){
     </div>
     <div class="sum-grid">
       <div class="sum-stat"><div class="sv">${totalTokens>0?Number(totalTokens).toLocaleString():'—'}</div><div class="sl">Tokens</div></div>
-      <div class="sum-stat"><div class="sv" style="color:rgba(76,194,133,.9)">${totalTokens>0?'$'+cost:'—'}</div><div class="sl">Est. Cost</div></div>
+      <div class="sum-stat"><div class="sv" style="color:rgba(76,194,133,.9)">${totalTokens>0?_fmtMoney(cost):'—'}</div><div class="sl">Est. Cost</div></div>
       <div class="sum-stat"><div class="sv">${doneTasks}/${allTasks.length}</div><div class="sl">Tasks</div></div>
       <div class="sum-stat"><div class="sv">${allFiles.length}</div><div class="sl">Files</div></div>
     </div>
@@ -389,15 +389,15 @@ function renderSummary(data){
     ${_sessions.map(_s=>{
       const _spct=_s.tasksTotal>0?Math.round(_s.tasksDone/_s.tasksTotal*100):(_s.done>0?100:0);
       const _scol=_s.errors>0?'var(--r)':_s.running>0?'var(--c)':'var(--g)';
-      const _scost=_s.cost.toFixed(4);
+      const _scost=_fmtMoney(_s.cost);
       const _stokpct=totalTokens>0?(_s.tokens/totalTokens*100).toFixed(0):0;
       const _sstatus=_s.errors>0?'ERROR':_s.running>0?`${_s.running} RUNNING`:_s.done===_s.agents.length?'DONE':'IDLE';
       return `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:11px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-left:3px solid ${_scol};transition:background .2s">
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
             <span style="font-family:var(--font2);font-size:12px;font-weight:700;color:${_scol};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px">${escHtml(_s.project)}</span>
-            <span style="font-size:9px;font-family:var(--font2);font-weight:700;letter-spacing:.07em;padding:1px 6px;border-radius:4px;border:1px solid ${_scol};color:${_scol};opacity:.8;flex-shrink:0">${_sstatus}</span>
-            ${_s.running>0?`<span style="display:flex;align-items:center;gap:3px;font-size:9px;font-family:var(--font2);color:var(--c);flex-shrink:0"><span style="width:5px;height:5px;border-radius:50%;background:var(--c);animation:pulse 1.5s infinite;display:inline-block"></span></span>`:''}
+            <span style="font-size:10px;font-family:var(--font2);font-weight:700;letter-spacing:.07em;padding:1px 6px;border-radius:4px;border:1px solid ${_scol};color:${_scol};opacity:.8;flex-shrink:0">${_sstatus}</span>
+            ${_s.running>0?`<span style="display:flex;align-items:center;gap:3px;font-size:11px;font-family:var(--font2);color:var(--c);flex-shrink:0"><span style="width:5px;height:5px;border-radius:50%;background:var(--c);animation:pulse 1.5s infinite;display:inline-block"></span></span>`:''}
           </div>
           <div style="height:3px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden;margin-bottom:5px">
             <div style="height:100%;width:${_spct}%;background:${_scol};border-radius:999px;transition:width .6s ease;box-shadow:0 0 4px ${_scol}55"></div>
@@ -406,13 +406,13 @@ function renderSummary(data){
             <span>${_s.agents.length} agent${_s.agents.length!==1?'s':''}</span>
             <span style="color:${_s.tasksDone===_s.tasksTotal&&_s.tasksTotal>0?'var(--g)':'var(--t3)'}">${_s.tasksDone}/${_s.tasksTotal} tasks</span>
             <span>${_s.files.size} file${_s.files.size!==1?'s':''}</span>
-            ${_s.tokens>0?`<span style="color:rgba(76,194,133,.8)">$${_scost}</span>`:''}
+            ${_s.tokens>0?`<span style="color:rgba(76,194,133,.8)">${_scost}</span>`:''}
             ${totalTokens>0&&_s.tokens>0?`<span style="color:var(--t3)">${_stokpct}% tokens</span>`:''}
           </div>
         </div>
         <div style="text-align:center;flex-shrink:0;min-width:42px">
           <div style="font-family:var(--font2);font-size:22px;font-weight:800;color:${_scol};line-height:1;">${_spct}</div>
-          <div style="font-size:9px;color:var(--t3);letter-spacing:.06em">%</div>
+          <div style="font-size:10px;color:var(--t3);letter-spacing:.06em">%</div>
         </div>
       </div>`;
     }).join('')}
@@ -422,7 +422,7 @@ function renderSummary(data){
     ${[...agents].filter(a=>a.tokens_used>0).sort((a,b)=>(b.tokens_used||0)-(a.tokens_used||0)).map(a=>{
       const barW=(a.tokens_used/totalTokens*100).toFixed(1);
       const pct=(a.tokens_used/totalTokens*100).toFixed(0);
-      const cost=_agentCost(a).toFixed(4);
+      const cost=_fmtMoney(_agentCost(a));
       const heat=a.tokens_used/totalTokens;
       const col=heat>0.5?'rgba(240,164,151,.9)':heat>0.25?'rgba(224,161,58,.85)':'rgba(var(--c-rgb),.75)';
       return `<div style="display:flex;align-items:center;gap:8px">
@@ -431,7 +431,7 @@ function renderSummary(data){
           <div style="height:100%;width:${barW}%;background:${col};border-radius:3px;transition:width .6s ease;box-shadow:0 0 6px ${col}"></div>
         </div>
         <div style="font-family:var(--font2);font-size:10px;color:${col};width:34px;text-align:right">${pct}%</div>
-        <div style="font-family:var(--font2);font-size:10px;color:rgba(76,194,133,.7);width:52px;text-align:right">$${cost}</div>
+        <div style="font-family:var(--font2);font-size:10px;color:rgba(76,194,133,.7);width:52px;text-align:right">${cost}</div>
       </div>`;
     }).join('')}
     </div>`:''}
@@ -444,8 +444,8 @@ function renderSummary(data){
         ${a.detected_via==='transcript'?`<span style="color:rgba(224,161,58,.95);font-size:10px;flex-shrink:0" title="${escHtml(_hookMissTitle(a))}">⚠</span>`:''}
         <div style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(a.name)}</div>
         <div style="font-size:10px;color:var(--t3);font-family:var(--font2)">${ac}/${at}</div>
-        ${a.tokens_used?`<div style="font-size:10px;color:rgba(76,194,133,.7);font-family:var(--font2)">$${_agentCost(a).toFixed(4)}</div>`:''}
-        <div class="status-pill ${escHtml(a.status)}" style="font-size:9px;padding:2px 7px"><span class="sdot"></span>${escHtml(String(a.status||'').toUpperCase())}</div>
+        ${a.tokens_used?`<div style="font-size:10px;color:rgba(76,194,133,.7);font-family:var(--font2)">${_fmtMoney(_agentCost(a))}</div>`:''}
+        <div class="status-pill ${escHtml(a.status)}" style="font-size:11px;padding:2px 7px"><span class="sdot"></span>${escHtml(String(a.status||'').toUpperCase())}</div>
       </div>`;
     }).join('')}</div>`:''}
     ${allFiles.length?`<div style="font-family:var(--font2);font-size:10px;color:var(--t3);letter-spacing:.08em;padding:6px 0 2px">FILES CHANGED (${allFiles.length})</div>
@@ -453,7 +453,7 @@ function renderSummary(data){
       <div class="fe ${f.type==='new'?'new':'changed'}" onclick="showDiff(${jsq(f.path)})" style="cursor:pointer">
         <span class="fe-badge">${f.type==='new'?'NEW':'MOD'}</span>
         <span class="fe-name" title="${escHtml(f.path)}">${escHtml(f.path)}</span>
-        <span style="font-size:9px;color:var(--t3);font-family:var(--font2);flex-shrink:0">${escHtml(f.agent)}</span>
+        <span style="font-size:11px;color:var(--t3);font-family:var(--font2);flex-shrink:0">${escHtml(f.agent)}</span>
       </div>`).join('')}</div>`:''}
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
       <button onclick="exportSession()" style="font-family:var(--font2);font-size:11px;letter-spacing:.06em;padding:6px 16px;border-radius:8px;border:1px solid rgba(var(--c-rgb),.3);background:rgba(var(--c-rgb),.08);color:var(--c);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(var(--c-rgb),.18)'" onmouseout="this.style.background='rgba(var(--c-rgb),.08)'">↓ EXPORT JSON</button>
@@ -468,8 +468,8 @@ function renderSummary(data){
         const date=f.name.replace('session_','').replace('.log','').replace(/_/g,' ');
         return `<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05)">
           <span style="font-size:10px;font-family:var(--font2);color:var(--t2);flex:1">${date}</span>
-          <span style="font-size:9px;color:var(--t3);font-family:var(--font2)">${fmtSize(f.size)}</span>
-          <a href="/logs/${encodeURIComponent(f.name)}" target="_blank" style="font-size:9px;color:var(--c);font-family:var(--font2);text-decoration:none;padding:1px 6px;border:1px solid rgba(var(--c-rgb),.2);border-radius:4px">↓</a>
+          <span style="font-size:11px;color:var(--t3);font-family:var(--font2)">${fmtSize(f.size)}</span>
+          <a href="/logs/${encodeURIComponent(f.name)}" target="_blank" style="font-size:11px;color:var(--c);font-family:var(--font2);text-decoration:none;padding:1px 6px;border:1px solid rgba(var(--c-rgb),.2);border-radius:4px">↓</a>
         </div>`;
       }).join('')}</div>`;
     })()}
@@ -601,7 +601,7 @@ function copyMarkdownSummary(btn){
   const done=agents.filter(a=>a.status==='done').length;
   const errors=agents.filter(a=>a.status==='error').length;
   const totalTokens=agents.reduce((s,a)=>s+(a.tokens_used||0),0);
-  const cost=agents.reduce((s,a)=>s+_agentCost(a),0).toFixed(4);
+  const cost=agents.reduce((s,a)=>s+_agentCost(a),0);
   const allTasks=agents.flatMap(a=>a.tasks||[]);
   const doneTasks=allTasks.filter(t=>t.done).length;
   const sessStart=lastStatus.started_at?parseTimeStr(lastStatus.started_at):null;
@@ -615,7 +615,7 @@ function copyMarkdownSummary(btn){
   md+=`- **Agents**: ${agents.length} (${done} done, ${running} running${errors?`, ${errors} error`:''}) \n`;
   md+=`- **Tasks**: ${doneTasks}/${allTasks.length} completed\n`;
   md+=`- **Duration**: ${durStr}\n`;
-  if(totalTokens>0) md+=`- **Tokens**: ${Number(totalTokens).toLocaleString()} (~$${cost})\n`;
+  if(totalTokens>0) md+=`- **Tokens**: ${Number(totalTokens).toLocaleString()} (~${_fmtMoney(cost)})\n`;
   /* per-session breakdown in markdown */
   const _mdSessMap={};
   agents.forEach(a=>{
@@ -633,7 +633,7 @@ function copyMarkdownSummary(btn){
     md+=`\n### CLI Sessions (${_mdSessions.length})\n`;
     _mdSessions.forEach(_ms=>{
       const _pct=_ms.tasksTotal>0?Math.round(_ms.tasksDone/_ms.tasksTotal*100):0;
-      const _cost=_ms.tokens>0?` · $${_ms.cost.toFixed(4)}`:'';
+      const _cost=_ms.tokens>0?` · ${_fmtMoney(_ms.cost)}`:'';
       const _status=_ms.running>0?`${_ms.running} running`:_ms.agents.every(a=>a.status==='done')?'done':'idle';
       md+=`- **${_ms.project}** — ${_ms.agents.length} agents · ${_ms.tasksDone}/${_ms.tasksTotal} tasks (${_pct}%) · ${_status}${_cost}\n`;
     });

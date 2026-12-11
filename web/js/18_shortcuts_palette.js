@@ -378,4 +378,3 @@ document.addEventListener('keydown',e=>{
     next.click();
   }
 });
-log('Shortcuts: Y J C B T S G X W I U = views · R = reset · F = search · Ctrl+K = palette · ? = help','info');

@@ -104,7 +104,7 @@ function renderLog(){
   const el=document.getElementById('log-area');
   if(!el) return;
   if(!logs.length){
-    el.innerHTML='<div style="color:var(--t3);font-family:var(--font2);font-size:10px;text-align:center;padding:30px 0;letter-spacing:.08em">// awaiting events</div>';
+    el.innerHTML='<div class="log-empty">No events yet. Agents starting, finishing or failing show up here.</div>';
     return;
   }
   el.innerHTML=logs.slice().reverse().slice(0,100).map(e=>
@@ -274,6 +274,16 @@ async function _forceStopSession(id,label,machineName){
 
 /* ── view toggle ── */
 let _panelCollapsed = false;
+/* Is the right panel (LOG / FILES / AUDIT / ERRORS) folded away: one choice
+   for Command Center, one for every other view. Out of the box it shows on
+   Command Center and is folded elsewhere -- there it took ~20 % of the width
+   on every page (UX-002). P / the ◀ button change the one for this view. */
+var _panelPref = {cc:false, other:true};
+/* Pure: folded on view v? */
+function _panelFoldedFor(v, pref){
+  pref=pref||{};
+  return v==='command'?!!pref.cc:pref.other!==false;
+}
 /* ── agent compare ── */
 let _compareIds=[];
 let _cmpOpen=false;
@@ -320,7 +330,7 @@ function _renderCompare(){
     const durBetter=dA!==null&&dB!==null&&dA<=dB;
     const tokBetter=tA>0&&tB>0&&tA<=tB;
     const pctBetter=pA>=pB;
-    const cost=tA?_agentCost(ag).toFixed(4):null;
+    const cost=tA?_fmtMoney(_agentCost(ag)):null;
     // Parent-only, deliberately: unlike the other 4 parent_id surfaces (detail
     // panel / Markdown export / History Detail / GRAPH-TREE tooltip), Compare
     // does not also show a "spawned N subagents" row here. Compare is a
@@ -339,7 +349,7 @@ function _renderCompare(){
         </div>
         ${ag.detected_via==='transcript'?`<span class="hookmiss-badge" style="flex-shrink:0" title="${escHtml(_hookMissTitle(ag))}">⚠ HOOK MISS</span>`:''}
         ${_stuckSecs(ag)>300?`<span class="stuck-badge" style="flex-shrink:0;margin-top:0">⚠ STUCK</span>`:''}
-        <div class="status-pill ${escHtml(ag.status)}" style="font-size:9px;padding:2px 7px;flex-shrink:0"><span class="sdot"></span>${escHtml(stxt(ag))}</div>
+        <div class="status-pill ${escHtml(ag.status)}" style="font-size:11px;padding:2px 7px;flex-shrink:0"><span class="sdot"></span>${escHtml(stxt(ag))}</div>
       </div>
       <div style="height:3px;background:rgba(255,255,255,.05);border-radius:999px;margin:8px 0;overflow:hidden">
         <div style="height:100%;width:${pA}%;background:${c};border-radius:999px;transition:width .6s ease;box-shadow:0 0 4px ${c}55"></div>
@@ -351,10 +361,10 @@ function _renderCompare(){
       ${(ag.tool_use_count!=null||other.tool_use_count!=null)?`<div class="cmp-stat-row"><span class="cmp-stat-lbl">Tool calls</span><span class="cmp-stat-val ${ag.tool_use_count!=null&&other.tool_use_count!=null?(ag.tool_use_count<=other.tool_use_count?'better':'worse'):''}">${ag.tool_use_count!=null?ag.tool_use_count:'—'}</span></div>`:''}
       <div class="cmp-stat-row"><span class="cmp-stat-lbl">Duration</span><span class="cmp-stat-val ${dA!==null&&dB!==null?(durBetter?'better':'worse'):''}">${fmtDur(dA)}</span></div>
       <div class="cmp-stat-row"><span class="cmp-stat-lbl">Tokens</span><span class="cmp-stat-val ${tA>0&&tB>0?(tokBetter?'better':'worse'):''}">${tA>0?Number(tA).toLocaleString():'—'}</span></div>
-      <div class="cmp-stat-row"><span class="cmp-stat-lbl">Est. cost</span><span class="cmp-stat-val ${tA>0&&tB>0?(tokBetter?'better':'worse'):''}">${cost?'$'+cost:'—'}</span></div>
+      <div class="cmp-stat-row"><span class="cmp-stat-lbl">Est. cost</span><span class="cmp-stat-val ${tA>0&&tB>0?(tokBetter?'better':'worse'):''}">${cost||'—'}</span></div>
       <div class="cmp-stat-row"><span class="cmp-stat-lbl">Progress</span><span class="cmp-stat-val ${pctBetter?'better':''}">${done}/${tasks.length} tasks (${pA}%)</span></div>
       <div class="cmp-stat-row"><span class="cmp-stat-lbl">Files</span><span class="cmp-stat-val">${files.length}</span></div>
-      ${tasks.length?`<div class="cmp-sec">TASKS</div>${tasks.map(t=>`<div class="cmp-task-row ${t.done?'done':'pend'}"><span style="font-family:var(--font2);flex-shrink:0">${t.done?'✓':'·'}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${escHtml(t.label||'')}</span>${t.completed_at?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2);flex-shrink:0">${t.completed_at}</span>`:''}</div>`).join('')}`:''}
+      ${tasks.length?`<div class="cmp-sec">TASKS</div>${tasks.map(t=>`<div class="cmp-task-row ${t.done?'done':'pend'}"><span style="font-family:var(--font2);flex-shrink:0">${t.done?'✓':'·'}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${escHtml(t.label||'')}</span>${t.completed_at?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2);flex-shrink:0">${t.completed_at}</span>`:''}</div>`).join('')}`:''}
       ${files.length?`<div class="cmp-sec">FILES (${files.length})</div>${files.slice(0,12).map(f=>`<div class="fe ${f.type==='new'?'new':'changed'}" style="padding:3px 7px;margin-bottom:2px;border-radius:5px"><span class="fe-badge">${f.type==='new'?'NEW':'MOD'}</span><span class="fe-name" style="font-size:10px">${escHtml(f.path.split('/').pop())}</span></div>`).join('')}${files.length>12?`<div style="font-size:10px;color:var(--t3);padding:3px 0">+${files.length-12} more</div>`:''}`:''}
       ${logs.length?`<div class="cmp-sec">RECENT LOG</div>${logs.map(e=>`<div class="adp-log-line" style="font-size:10px">${escHtml(String(e))}</div>`).join('')}`:''}
     </div>`;
@@ -401,7 +411,7 @@ function _renderSessionCompare(){
     return isNaN(ms)||ms<=0?null:Math.floor(ms/1000);
   }
   const fmtDur=_fmtDurShort;
-  const fmtCost=_fmtCost;
+  const fmtCost=_fmtMoney;
   function fmtTok(t){ return t?Number(t).toLocaleString():'—'; }
   function taskStats(s){
     const ags=agentsOf(s);
@@ -436,7 +446,7 @@ function _renderSessionCompare(){
           <div style="font-size:13px;font-weight:700;color:${c};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label}</div>
           ${s.git_branch?`<div style="font-size:10px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px">⎇ ${s.pr_url?`<a href="${escHtml(s.pr_url)}" target="_blank" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;text-decoration-style:dotted" title="Open PR on GitHub">${escHtml(s.git_branch)}</a>`:escHtml(s.git_branch)}</div>`:''}
         </div>
-        <div class="status-pill ${isActive?(waitingOnYou?'waiting'+(_waitLabel(s).blocked?' blocked':''):'running'):''}" style="font-size:9px;padding:2px 7px;flex-shrink:0" ${waitingOnYou?`title="${escHtml(_waitLabel(s).tip)}"`:''}><span class="sdot"></span>${isActive?(waitingOnYou?_waitLabel(s).word+waitingDurStr:'ACTIVE'):'CLOSED'}</div>
+        <div class="status-pill ${isActive?(waitingOnYou?'waiting'+(_waitLabel(s).blocked?' blocked':''):'running'):''}" style="font-size:11px;padding:2px 7px;flex-shrink:0" ${waitingOnYou?`title="${escHtml(_waitLabel(s).tip)}"`:''}><span class="sdot"></span>${isActive?(waitingOnYou?_waitLabel(s).word+waitingDurStr:'ACTIVE'):'CLOSED'}</div>
       </div>
       <div class="cmp-sec">STATS</div>
       <div class="cmp-stat-row"><span class="cmp-stat-lbl">Duration</span><span class="cmp-stat-val ${dA!==null&&dB!==null?(durBetter?'better':'worse'):''}">${fmtDur(dA)}</span></div>
@@ -595,7 +605,7 @@ function _renderErrorTypeBar(){
   if(_errorTypeFilter!=='all' && !counts[_errorTypeFilter]) _errorTypeFilter='all';
   const types=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
   bar.style.display='flex';
-  const btn=(f,label)=>`<button class="sfbtn error ${_errorTypeFilter===f?'active':''}" style="padding:3px 8px;font-size:9px" onclick="_setErrorTypeFilter('${f}')">${label}</button>`;
+  const btn=(f,label)=>`<button class="sfbtn error ${_errorTypeFilter===f?'active':''}" style="padding:3px 8px;font-size:11px" onclick="_setErrorTypeFilter('${f}')">${label}</button>`;
   bar.innerHTML=btn('all',`ALL ${_errorsCache.length}`)
     +types.map(t=>btn(t,`${_ERROR_TYPE_LABELS[t]||t.toUpperCase()} ${counts[t]}`)).join('');
 }
@@ -656,10 +666,15 @@ async function _renderRpErrors(){
     _renderErrorsList();
   }catch(e){}
 }
-function toggleRightPanel(){
-  _panelCollapsed=!_panelCollapsed;
-  document.querySelector('.root').classList.toggle('panel-collapsed',_panelCollapsed);
+function _panelApply(v){
+  _panelCollapsed=_panelFoldedFor(v, _panelPref);
+  const root=document.querySelector('.root');
+  if(root) root.classList.toggle('panel-collapsed',_panelCollapsed);
   const btn=document.getElementById('panel-toggle-btn');
   if(btn) btn.textContent=_panelCollapsed?'▶':'◀';
+}
+function toggleRightPanel(){
+  _panelPref[currentView==='command'?'cc':'other']=!_panelCollapsed;
+  _panelApply(currentView);
   _savePrefs();
 }

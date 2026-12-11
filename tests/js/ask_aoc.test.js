@@ -7,7 +7,7 @@ const { readMonitorSource, extractFunction } = require('./lib/extract');
 const { Checker } = require('./lib/check');
 
 const src = readMonitorSource();
-for (const f of ['escHtml', 'jsq', '_askAnswerHtml', '_askBodyHtml']) eval(extractFunction(src, f));
+for (const f of ['escHtml', 'jsq', '_fmtMoney', '_askAnswerHtml', '_askBodyHtml']) eval(extractFunction(src, f));
 eval(src.match(/const _ASK_EXAMPLES=\[[^\]]*\];/)[0].replace('const ', 'var '));
 
 const c = new Checker();
@@ -22,7 +22,7 @@ c.check('known ref -> replay button with title', h.includes('onclick="openReplay
 c.check('unknown ref left as text', h.includes('[#deadbeef]'));
 c.check('bullets -> list', h.includes('<ul><li>prvá &amp; druhá</li><li><button'));
 c.check('paragraph', h.includes('<p>Spolu'));
-c.check('meta: period range + cost', h.includes('this week (2026-10-26 – 2026-10-30) · $0.012'));
+c.check('meta: period range + cost', h.includes('this week (2026-10-26 – 2026-10-30) · $0.01'));
 c.check('cached label', _askAnswerHtml({ ...e, cached: true }).includes('cached answer'));
 c.check('single day period', _askAnswerHtml({ ...e, period: { label: 'today', from: '2026-10-30', to: '2026-10-30' } }).includes('today (2026-10-30) · $'));
 c.check('no answer -> empty', _askAnswerHtml(null) === '' && _askAnswerHtml({}) === '');
@@ -48,7 +48,7 @@ c.check('earlier questions exclude current', h.includes('_askShow(&quot;k2&quot;
 // follow-ups + Sonnet
 h = _askBodyHtml({ last: { ...e, key: 'k3', prev: 'k2', thread: ['Koľko dnes?', 'A <b>včera</b>?'], model: 'sonnet' } });
 c.check('thread shown, escaped', h.includes('↳ after: Koľko dnes? › A &lt;b&gt;včera&lt;/b&gt;?'));
-c.check('sonnet answer: no Deeper chip, meta says Sonnet', !h.includes('Deeper (Sonnet)') && h.includes('· Sonnet · $0.012'));
+c.check('sonnet answer: no Deeper chip, meta says Sonnet', !h.includes('Deeper (Sonnet)') && h.includes('· Sonnet · $0.01'));
 h = _askBodyHtml({ last: { ...e, key: 'k3', prev: 'k2', model: 'sonnet', cached: true } });
 c.check('fresh re-ask keeps prev + model', h.includes('_askRun(&quot;Koľko?&quot;,true,&quot;k2&quot;,&quot;sonnet&quot;)'));
 h = _askBodyHtml({ last: { ...e, key: 'k3' }, follow: 'k3' });

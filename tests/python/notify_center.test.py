@@ -49,6 +49,10 @@ c.check("webhook keys are all known to _sanitize_webhook_events",
 # ── _notify_type_on ───────────────────────────────────────────────────
 c.check("toast defaults on", on("done", "toast", {}, {}) is True)
 c.check("push defaults on", on("cache_expiry", "push", {}, {}) is True)
+c.check("phone buzzes out of the box only for what needs a person",
+        all(on(k, "push", {}, {}) for k in ("error", "permission", "reply", "budget_cap", "waiting_nudge", "session_loop", "orchestration"))
+        and not any(on(k, "push", {}, {}) for k in ("done", "stuck", "burn_spike", "cost_spike", "rate_limit", "weekly_digest", "update", "cc_version"))
+        and on("done", "toast", {}, {}) and on("done", "push", {"channels": {"done": {"push": True}}}, {}))
 c.check("channel the type doesn't have -> off", on("cache_expiry", "webhook", {}, {}) is False)
 c.check("permission has no toast", on("permission", "toast", {}, {}) is False)
 c.check("unknown kind keeps old behaviour (toast/push on, webhook off)",

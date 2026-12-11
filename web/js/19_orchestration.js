@@ -658,7 +658,8 @@ function _orBillingHtml(set){
   const opt=(v,l)=>`<option value="${v}"${set.billing===v?' selected':''}>${l}</option>`;
   return `<label class="or-billing" title="API key: ANTHROPIC_API_KEY pays per token. Subscription: your claude.ai login, plan limits apply (entities wait at 90 %). Agents with MCP services always use the subscription.">Runs on
     <select class="settings-input" onchange="_orBilling(this.value)">${opt('api','API key')}${opt('subscription','Claude subscription')}</select></label>
-    ${set.billing==='api'&&!set.api_key_set?'<span class="or-warn">no ANTHROPIC_API_KEY set -- Claude Code uses your login anyway</span>':''}`;
+    ${set.billing==='api'&&!set.api_key_set?'<span class="or-warn">no ANTHROPIC_API_KEY set -- Claude Code uses your login anyway</span>'
+      :set.billing==='api'&&set.billing_chosen===false?'<span class="or-warn">ANTHROPIC_API_KEY found -- runs pay for every token. Pick Claude subscription to use your plan instead.</span>':''}`;
 }
 
 /* Pure: your house rules -- every agent, the planner and the review get them. draft = unsaved text (null = none). */

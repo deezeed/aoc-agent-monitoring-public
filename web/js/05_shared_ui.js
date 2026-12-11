@@ -101,9 +101,34 @@ function _fmtDurShort(s, round=false){
   if(s==null) return '—';
   return s<60?(round?Math.round(s):s)+'s':Math.floor(s/60)+'m '+((round?Math.round(s):s)%60)+'s';
 }
-/* Shared cost formatter ($X.XXXX) -- independently re-declared identically
-   4 times (session compare, history view, KPI-adjacent render paths). */
-function _fmtCost(c){ return c!=null?'$'+(+c).toFixed(4):'—'; }
+/* Pure: a button's accessible name when it shows only a glyph (✕, ⧉, 🔔 …):
+   its title, so a screen reader says "Dismiss", not "multiplication x"
+   ('' = it has words of its own, or no title). UX-004. */
+function _iconBtnLabel(text, title){
+  if(!title||/\p{L}{2,}/u.test(String(text||''))) return '';
+  return String(title).replace(/\s*\[[^\]]*\]\s*$/,'').trim();
+}
+/* Every icon-only button on the page gets its aria-label, also the ones a
+   render adds later (one pass per animation frame, however many renders). */
+var _a11yQueued=false;
+function _a11yLabelIcons(){
+  _a11yQueued=false;
+  document.querySelectorAll('button[title]:not([aria-label])').forEach(b=>{
+    const l=_iconBtnLabel(b.textContent, b.getAttribute('title'));
+    if(l) b.setAttribute('aria-label', l);
+  });
+}
+new MutationObserver(()=>{ if(!_a11yQueued){ _a11yQueued=true; requestAnimationFrame(_a11yLabelIcons); } })
+  .observe(document.documentElement, {childList:true, subtree:true});
+
+/* The one money format (UX-010): $1,234 / $56.70 / $0.42 / < $0.01 --
+   whole dollars once it's big, cents below that, never 3-4 decimals. */
+function _fmtMoney(c){
+  if(c==null||c===''||isNaN(c)) return '—';
+  c=+c;
+  if(c>0&&c<0.005) return '< $0.01';
+  return c>=1000?'$'+Math.round(c).toLocaleString('en-US'):'$'+c.toFixed(2);
+}
 async function dismissAgent(id,machineName){
   try{
     await fetch(_apiUrl(_machineFor(machineName),'/remove'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
@@ -253,30 +278,30 @@ function _renderSoundPanel(){
   if(!_soundPanelOpen) return;
   const profiles=['default','minimal','retro','subtle','alert'];
   const evts=[{k:'done',l:'MISSION COMPLETE'},{k:'error',l:'SYSTEM FAILURE'},{k:'running',l:'AGENT ACTIVATED'},{k:'stuck',l:'AGENT STUCK'},{k:'burn_spike',l:'BURN SPIKE'},{k:'waiting_nudge',l:'WAITING TOO LONG'},{k:'cost_spike',l:'COST SPIKE'}];
-  const btnBase='padding:3px 10px;border-radius:6px;font-family:var(--font2);font-size:9px;letter-spacing:.08em;cursor:pointer;';
+  const btnBase='padding:3px 10px;border-radius:6px;font-family:var(--font2);font-size:10px;letter-spacing:.08em;cursor:pointer;';
   p.innerHTML=`
   <div style="display:flex;align-items:center;gap:6px;margin-bottom:11px">
     <div style="font-family:var(--font2);font-size:11px;letter-spacing:.14em;color:var(--c);font-weight:700;flex:1">SOUND SETTINGS</div>
     <button onclick="closeSoundPanel()" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:15px;padding:0;line-height:1">✕</button>
   </div>
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
-    <span style="font-family:var(--font2);font-size:9px;letter-spacing:.1em;color:var(--t3);min-width:46px">MUTE</span>
+    <span style="font-family:var(--font2);font-size:10px;letter-spacing:.1em;color:var(--t3);min-width:46px">MUTE</span>
     <button onclick="_spToggleMute()" style="${btnBase}border:1px solid ${_soundMuted?'rgba(239,106,87,.4)':'rgba(var(--c-rgb),.3)'};background:${_soundMuted?'rgba(239,106,87,.08)':'rgba(var(--c-rgb),.07)'};color:${_soundMuted?'var(--r)':'var(--c)'};">${_soundMuted?'🔇 MUTED':'🔊 ON'}</button>
   </div>
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:11px">
-    <span style="font-family:var(--font2);font-size:9px;letter-spacing:.1em;color:var(--t3);min-width:46px">VOLUME</span>
+    <span style="font-family:var(--font2);font-size:10px;letter-spacing:.1em;color:var(--t3);min-width:46px">VOLUME</span>
     <input type="range" min="0" max="1" step="0.05" value="${_soundPrefs.volume}" oninput="_spSetVol(this.value)" style="flex:1;accent-color:var(--c);height:3px">
     <span id="sp-vol-lbl" style="font-family:var(--font2);font-size:10px;color:var(--c);min-width:30px;text-align:right">${Math.round(_soundPrefs.volume*100)}%</span>
   </div>
-  <div style="font-family:var(--font2);font-size:9px;letter-spacing:.1em;color:var(--t3);margin-bottom:6px">PROFILE</div>
+  <div style="font-family:var(--font2);font-size:10px;letter-spacing:.1em;color:var(--t3);margin-bottom:6px">PROFILE</div>
   <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px">
     ${profiles.map(pr=>`<button onclick="_spSetProfile('${pr}')" style="${btnBase}border:1px solid ${_soundPrefs.profile===pr?'rgba(var(--c-rgb),.5)':'rgba(255,255,255,.08)'};background:${_soundPrefs.profile===pr?'rgba(var(--c-rgb),.12)':'transparent'};color:${_soundPrefs.profile===pr?'var(--c)':'var(--t2)'};">${pr.toUpperCase()}</button>`).join('')}
   </div>
-  <div style="font-family:var(--font2);font-size:9px;letter-spacing:.1em;color:var(--t3);margin-bottom:5px">EVENTS</div>
+  <div style="font-family:var(--font2);font-size:10px;letter-spacing:.1em;color:var(--t3);margin-bottom:5px">EVENTS</div>
   ${evts.map(ev=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)">
     <input type="checkbox" ${_soundPrefs.events[ev.k]?'checked':''} onchange="_spToggleEvent('${ev.k}',this.checked)" style="accent-color:var(--c);flex-shrink:0;cursor:pointer">
-    <span style="flex:1;font-family:var(--font2);font-size:9px;letter-spacing:.06em;color:var(--t2)">${ev.l}</span>
-    <button onclick="_spPreview('${ev.k}')" title="Preview sound" style="padding:2px 9px;border-radius:5px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:var(--t3);font-family:var(--font2);font-size:9px;cursor:pointer" onmouseover="this.style.color='var(--c)';this.style.borderColor='rgba(var(--c-rgb),.3)'" onmouseout="this.style.color='var(--t3)';this.style.borderColor='rgba(255,255,255,.07)'">▶</button>
+    <span style="flex:1;font-family:var(--font2);font-size:10px;letter-spacing:.06em;color:var(--t2)">${ev.l}</span>
+    <button onclick="_spPreview('${ev.k}')" title="Preview sound" style="padding:2px 9px;border-radius:5px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:var(--t3);font-family:var(--font2);font-size:11px;cursor:pointer" onmouseover="this.style.color='var(--c)';this.style.borderColor='rgba(var(--c-rgb),.3)'" onmouseout="this.style.color='var(--t3)';this.style.borderColor='rgba(255,255,255,.07)'">▶</button>
   </div>`).join('')}`;
 }
 function _spToggleMute(){ _soundMuted=!_soundMuted; _savePrefs(); _applyMuteUI(); _renderSoundPanel(); }

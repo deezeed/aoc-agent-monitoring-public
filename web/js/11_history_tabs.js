@@ -545,7 +545,7 @@ function _worklogHtml(d, mode, busy, local, tok, range, from, to, isPro){
       <span class="adp-tabs wl-modes">${[['standup','STANDUP'],['client','CLIENT REPORT']].map(([k,l])=>`<span class="adp-tab ${mode===k?'active':''}" onclick="_wlMode=${jsq(k)};_wlPaint()">${l}</span>`).join('')}</span>
       <div class="cl-actions">${sumBtn}<button class="adp-btn" onclick="_wlCopy(this)" title="Copy the summary and the log as Markdown">⧉ Markdown</button>
         <a class="adp-btn" href="${escHtml(printUrl)}" target="_blank" rel="noopener" title="Printable page without costs -- Save as PDF from the print dialog">⎙ Print</a>${csv}</div></div>
-      ${sum&&sum.text?`<div class="wl-text">${escHtml(sum.text)}</div><div class="conv-status">Written by Haiku${sum.cost?' · $'+Number(sum.cost).toFixed(3):''}${sum.generated_at?' · '+new Date(sum.generated_at*1000).toLocaleString():''}</div>`
+      ${sum&&sum.text?`<div class="wl-text">${escHtml(sum.text)}</div><div class="conv-status">Written by Haiku${sum.cost?' · '+_fmtMoney(sum.cost):''}${sum.generated_at?' · '+new Date(sum.generated_at*1000).toLocaleString():''}</div>`
         :`<div class="cl-help">${mode==='client'?'A short report for your client: results per project in plain business language, no costs or AI talk.':'Done / Next / Blockers from this period\'s work, in the language you write to Claude in.'}</div>`}</section>`;
   const card=g=>{
     const cms=g.commits.map(c=>`<li><span class="cc-sha" title="${escHtml(c.sha)}">${escHtml(String(c.sha||'').slice(0,7))}</span> ${escHtml(c.subject||'(no message)')}${c.repo?`<span class="cc-repo">${escHtml(c.repo)}</span>`:''}</li>`).join('');

@@ -21,7 +21,7 @@ function _ncHtml(d){
       h+=`<div class="nc-c"><input type="checkbox" aria-label="${escHtml(t.label)}: ${ch}"${on?' checked':''}${off?' disabled title="Set a webhook URL below first"':''}`
         +` onchange="_ncSet(${jsq(t.key)},${jsq(ch)},this.checked,this)"></div>`;
     }
-    h+=`<div class="nc-c"><button class="adp-btn" style="font-size:9px;padding:2px 6px" title="Send a sample through the channels that are on" onclick="_ncTest(${jsq(t.key)})">Test</button></div>`;
+    h+=`<div class="nc-c"><button class="adp-btn" style="font-size:11px;padding:2px 6px" title="Send a sample through the channels that are on" onclick="_ncTest(${jsq(t.key)})">Test</button></div>`;
   }
   return h;
 }
@@ -319,7 +319,7 @@ function renderAgents(data){
         elapsedStr=secs<60?`${secs}s`:`${Math.floor(secs/60)}m ${secs%60}s`;
       }
       const col=sCol(a.status);
-      const tokStr=a.tokens_used?`<span style="font-size:9px;font-family:var(--font2);color:rgba(76,194,133,.7);margin-left:4px">$${_agentCost(a).toFixed(4)}</span>`:'';
+      const tokStr=a.tokens_used?`<span style="font-size:11px;font-family:var(--font2);color:rgba(76,194,133,.7);margin-left:4px">${_fmtMoney(_agentCost(a))}</span>`:'';
       const pinClass=_pinnedIds.has(a.id)?'style="border-left-color:rgba(224,161,58,.6)"':'';
       return [a, `<div class="agent-row ${escHtml(a.status)}" ${pinClass}>
         <div class="ar-unit">${escHtml(_deriveUnit(a))}</div>
@@ -472,7 +472,7 @@ function renderAgents(data){
       : '';
 
     const sessProj=a.session_project||'';
-    const sessBadge=sessProj?`<div style="font-size:9px;font-family:var(--font2);color:var(--t3);letter-spacing:.06em;margin-bottom:4px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(sessProj)}">// ${escHtml(sessProj)}</div>`:'';
+    const sessBadge=sessProj?`<div style="font-size:10px;font-family:var(--font2);color:var(--t3);letter-spacing:.06em;margin-bottom:4px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(sessProj)}">// ${escHtml(sessProj)}</div>`:'';
     const isCollapsed=_collapsedIds.has(a.id);
     const isPinned=_pinnedIds.has(a.id);
     const isNewCard=_newThisRender.has(a.id);
@@ -515,7 +515,7 @@ function renderAgents(data){
           </div>
           <div class="sc-cell sc-num"><span class="sc-k">Time</span><span class="sc-v">${elapsedStr||'—'}</span></div>
           <div class="sc-cell sc-num"><span class="sc-k">Tokens</span><span class="sc-v">${a.tokens_used?_tokFmt(a.tokens_used):'—'}</span></div>
-          <div class="sc-cell sc-num"><span class="sc-k">Cost</span><span class="sc-v">${a.tokens_used?`<span class="cost-badge" data-cost="${a.tokens_used}" id="cb-${escHtml(domId)}">$${_agentCost(a).toFixed(3)}</span>`:'—'}</span></div>
+          <div class="sc-cell sc-num"><span class="sc-k">Cost</span><span class="sc-v">${a.tokens_used?`<span class="cost-badge" data-cost="${a.tokens_used}" id="cb-${escHtml(domId)}">${_fmtMoney(_agentCost(a))}</span>`:'—'}</span></div>
           <div class="sc-tools">
             <button class="sc-tool" onclick="openAgentDetail(${jsq(a.id)},event)" title="Agent detail drill-down">INFO</button>
             <button class="sc-tool card-cmp-btn ${_compareIds.includes(a.id)?'selected':''}" data-id="${a.id}" onclick="toggleCompare(${jsq(a.id)},event)" title="${_compareIds.includes(a.id)?'Remove from compare':'Add to compare'}">⊞</button>
@@ -585,7 +585,7 @@ function renderAgents(data){
     const ghostCount=Math.max(0,(data.sessions_count||0)-slist.length);
     const ghosts=Array.from({length:ghostCount},()=>`<div class="card" style="opacity:.55">
       <div class="card-head">
-        <div class="unit-badge" style="border-color:rgba(var(--c-rgb),.4);color:rgba(var(--c-rgb),.6);font-size:9px">CLI</div>
+        <div class="unit-badge" style="border-color:rgba(var(--c-rgb),.4);color:rgba(var(--c-rgb),.6);font-size:11px">CLI</div>
         <div class="card-meta">
           <div class="card-name">Claude Code</div>
           <div class="card-desc" style="font-size:10px;color:var(--t3)">Running — waiting for first message</div>
@@ -629,10 +629,10 @@ function renderAgents(data){
       const label=escHtml(s.display_name||s.project||cwdBase||'CLI Session');
       const sid6=s.id.slice(-6);
       const agentCount=(data.agents||[]).filter(a=>a.session_id===s.id).length;
-      const agentBadge=agentCount>0?`<span style="font-size:9px;color:var(--c);margin-left:6px;opacity:.7">${agentCount} agent${agentCount!==1?'s':''}</span>`:'';
+      const agentBadge=agentCount>0?`<span style="font-size:11px;color:var(--c);margin-left:6px;opacity:.7">${agentCount} agent${agentCount!==1?'s':''}</span>`:'';
       const sDomId=s._domId||s.id;
       const sIsRemote=s._isLocal===false;
-      const machineBadge=sIsRemote?`<span style="font-size:9px;color:var(--c);margin-left:6px;opacity:.7">⌘ ${escHtml(s.machine)}</span>`:'';
+      const machineBadge=sIsRemote?`<span style="font-size:11px;color:var(--c);margin-left:6px;opacity:.7">⌘ ${escHtml(s.machine)}</span>`:'';
       // Model / meta badges
       const modelStr=_fmtModel(s.model||'');
       const versionStr=s.cc_version?`v${s.cc_version}`:'';
@@ -640,10 +640,10 @@ function renderAgents(data){
         ?`<a href="${escHtml(s.pr_url)}" target="_blank" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;text-decoration-style:dotted" title="Open PR on GitHub">⎇ ${escHtml(s.git_branch)}</a>`
         :`⎇ ${escHtml(s.git_branch)}`):'';
       const metaParts=[branchStr,modelStr,versionStr].filter(Boolean);
-      const metaLine=metaParts.length?`<div style="font-size:9px;color:var(--t3);font-family:var(--font2);margin-top:2px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${metaParts.join(' · ')}</div>`:'';
+      const metaLine=metaParts.length?`<div style="font-size:10px;color:var(--t3);font-family:var(--font2);margin-top:2px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${metaParts.join(' · ')}</div>`:'';
       // Cost / tokens / runtime / rel-time
       const totalTok=(s.input_tokens||0)+(s.output_tokens||0);
-      const costStr=`$${(s.estimated_cost||0).toFixed(4)}`;
+      const costStr=_fmtMoney(s.estimated_cost||0);
       const tokStr=totalTok>0?`${(totalTok/1000).toFixed(1)}k tok`:'';
       const runtimeStr=_fmtRuntime(s.first_ts,s.last_ts);
       const relStr=_fmtRelTime(s.last_seen||'');
@@ -655,8 +655,8 @@ function renderAgents(data){
          so surface the full breakdown in a hover tooltip rather than
          cluttering the compact stats line itself. */
       const tokTitle=totalTok>0?_tokBreakdownStr(s)+(s.msg_count?' · '+s.msg_count+' msg':''):'';
-      const statsLine=statsRow?`<div style="font-size:9px;color:var(--t2);font-family:var(--font2);margin-top:2px;opacity:.8;letter-spacing:.03em"${tokTitle?` title="${escHtml(tokTitle)}"`:''}>${statsRow}</div>`:'';
-      const noteLine=s.note?`<div style="font-size:9px;color:var(--t3);font-family:var(--font2);margin-top:2px;opacity:.85;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escHtml(s.note)}">📝 ${escHtml(s.note)}</div>`:'';
+      const statsLine=statsRow?`<div style="font-size:10px;color:var(--t2);font-family:var(--font2);margin-top:2px;opacity:.8;letter-spacing:.03em"${tokTitle?` title="${escHtml(tokTitle)}"`:''}>${statsRow}</div>`:'';
+      const noteLine=s.note?`<div style="font-size:10px;color:var(--t3);font-family:var(--font2);margin-top:2px;opacity:.85;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escHtml(s.note)}">📝 ${escHtml(s.note)}</div>`:'';
       const burnRates=isActive?_computeBurnRates(_tokenHistory[s.id]||[], Date.now()/1000):null;
       const burnBadge=(burnRates&&_isBurnSpike(burnRates[0],burnRates[1]))?`<div class="burn-badge">⚡ BURN SPIKE — ${Math.round(burnRates[0])} tok/min</div>`:'';
       const _actHist=_activityHistory[s.id]||[];
@@ -669,7 +669,7 @@ function renderAgents(data){
       return `<div class="card ${isActive?'running':''}" style="${isActive?'':'opacity:.4'}">
         <div class="${isActive?'sweep':''}"></div>
         <div class="card-head">
-          <div class="unit-badge" style="border-color:var(--c);color:var(--c);font-size:9px">CLI</div>
+          <div class="unit-badge" style="border-color:var(--c);color:var(--c);font-size:11px">CLI</div>
           <div class="card-meta" style="min-width:0;flex:1">
             <div class="card-name" id="cli-name-${escHtml(sDomId)}" style="display:flex;align-items:center;gap:6px">
               ${label}
@@ -690,7 +690,7 @@ function renderAgents(data){
           <button onclick="event.stopPropagation();exportSessionDetail(${jsq(s.id)})" title="Export session as Markdown" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:13px;padding:4px 6px;margin-left:4px;line-height:1;border-radius:4px;transition:color .2s" onmouseover="this.style.color='var(--c)'" onmouseout="this.style.color='var(--t3)'">⇩</button>
           <button onclick="toggleSessionCompare(${jsq(s.id)},event)" title="${_sessCompareIds.includes(s.id)?'Remove from compare':'Add to compare (pick 2 sessions)'}" style="background:none;border:none;color:${_sessCompareIds.includes(s.id)?'var(--o)':'var(--t3)'};cursor:pointer;font-size:13px;padding:4px 6px;margin-left:4px;line-height:1;border-radius:4px;transition:color .2s" onmouseover="this.style.color='var(--o)'" onmouseout="this.style.color='${_sessCompareIds.includes(s.id)?'var(--o)':'var(--t3)'}'">⊞</button>
           ${_changesBtnHtml(s)}${_replayBtnHtml(s)}
-          ${isActive&&s.host_pid?`<button onclick="event.stopPropagation();_forceStopSession(${jsq(s.id)},${jsq(s.project||s.cwd||'this session')},${jsq(s.machine||'')})" title="Force stop this CLI session (kills its claude.exe process)" style="background:none;border:none;color:rgba(240,164,151,.7);cursor:pointer;font-size:13px;padding:4px 6px;margin-left:4px;line-height:1;border-radius:4px;transition:color .2s" onmouseover="this.style.color='var(--r)'" onmouseout="this.style.color='rgba(240,164,151,.7)'">⛔</button>`:''}
+          ${isActive&&s.host_pid?`<button onclick="event.stopPropagation();_forceStopSession(${jsq(s.id)},${jsq(s.project||s.cwd||'this session')},${jsq(s.machine||'')})" title="Force stop this CLI session (kills its claude.exe process)" style="background:none;border:none;color:rgba(240,164,151,.7);cursor:pointer;font-size:13px;padding:4px 6px;margin-left:4px;line-height:1;border-radius:4px;transition:color .2s" onmouseover="this.style.color='var(--r)'" onmouseout="this.style.color='rgba(240,164,151,.7)'">⛔ Stop</button>`:''}
           ${!isActive&&!sIsRemote?`<button onclick="event.stopPropagation();_copyResumeCmd(${jsq(s.id)})" title="Copy resume command to clipboard" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:13px;padding:4px 6px;margin-left:4px;line-height:1;border-radius:4px;transition:color .2s" onmouseover="this.style.color='var(--c)'" onmouseout="this.style.color='var(--t3)'">⟲</button>`:''}
           ${!isActive?` <button onclick="event.stopPropagation();_dismissSession(${jsq(s.id)},${jsq(s.machine||'')})" title="Dismiss" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:13px;padding:4px 6px;margin-left:4px;line-height:1;border-radius:4px;transition:color .2s" onmouseover="this.style.color='var(--r)'" onmouseout="this.style.color='var(--t3)'">✕</button>`:''}
         </div>
@@ -859,7 +859,7 @@ async function renderAuditLog(){
             <span class="fe-badge">${f.type==='new'?'NEW':'MOD'}</span>
             <span class="fe-name" style="flex:1;font-size:12px">${escHtml(f.path)}</span>
             ${f.lines?`<span class="fe-lines">${escHtml(f.lines)}L</span>`:''}
-            <span style="font-size:9px;color:var(--t3);font-family:var(--font2);opacity:.6;flex-shrink:0">${escHtml(f.agent)}</span>
+            <span style="font-size:11px;color:var(--t3);font-family:var(--font2);opacity:.6;flex-shrink:0">${escHtml(f.agent)}</span>
           </div>`).join('');
       }
     }
@@ -895,7 +895,7 @@ async function renderAuditLog(){
         ).join('');
       } else {
         filesEl.style.display='flex';
-        filesEl.innerHTML='<span style="font-size:9px;color:var(--t3)">// no logs</span>';
+        filesEl.innerHTML='<span style="font-size:11px;color:var(--t3)">// no logs</span>';
       }
     }
   }catch(e){}

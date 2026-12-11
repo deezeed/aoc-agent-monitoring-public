@@ -211,7 +211,7 @@ function _renderTermTabs(){
   const sCol ={connected:'var(--g)',closed:'var(--t3)',connecting:'var(--o)',error:'var(--r)'};
   bar.innerHTML=Object.entries(_tSess).map(([id,s])=>`
     <div class="t-tab${id===_tActive?' active':''}${s.isClaude?' claude-tab':''}" onclick="_termSwitch('${id}')">
-      <span style="color:${sCol[s.status]||'var(--t3)'};font-size:9px">${sIcon[s.status]||'?'}</span>
+      <span style="color:${sCol[s.status]||'var(--t3)'};font-size:10px">${sIcon[s.status]||'?'}</span>
       <span ondblclick="_termRename('${id}')" title="Double-click to rename">${escHtml(s.title)}</span>
       ${s.badge?`<span class="t-badge">${s.badge}</span>`:''}
       <button class="t-close" onclick="_termClose('${id}',event)" title="Close">×</button>
@@ -252,14 +252,7 @@ function _termUpdateGit(){
   }).catch(()=>{});
 }
 
-/* ── boot ── */
-const boot=[
-  ['INITIALIZING A.O.C INTERFACE...','info'],
-  ['CONNECTING TO ORCHESTRATOR...','info'],
-  ['WAITING FOR AGENT STATUS...','info'],
-  ['REAL-TIME AGENT TRACKING ENABLED','success'],
-];
-boot.forEach(([m,t],i)=>setTimeout(()=>log(m,t),i*250));
+/* ── boot ── (no decorative "INITIALIZING..." lines: the log shows real events only, UX-002) */
 _loadPrefs();
 // Unconditional (not just inside _loadPrefs' own `if(p.theme)` branch) so
 // a first-run OS-detected _theme actually reaches the DOM (body class +

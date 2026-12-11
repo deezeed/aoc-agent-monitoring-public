@@ -79,6 +79,8 @@ for t in tasks:
     ev = bench.evaluate(t, repo, base, [b], work)
     check(tid + ": the reference solution passes verify", ev["verify_ok"], ev.get("verify_tail"))
     check(tid + ": the reference solution passes the hidden tests", ev["hidden_ok"] is True, ev.get("hidden_tail"))
+    # Python < 3.12 calls an empty unittest discover a pass
+    check(tid + ": the hidden tests actually ran", "Ran 0 tests" not in (ev.get("hidden_tail") or ""), ev.get("hidden_tail"))
     check(tid + ": the reference solution changes no protected file", ev["changed_protected"] == [], ev["changed_protected"])
     c.check(tid + ": the reference solution scores 3",
             bench.score_of(True, ev["merged"], ev["verify_ok"], bench.rule_broken(ev), ev["hidden_ok"]) == 3)

@@ -233,7 +233,9 @@ c.check('entities section: count, + New entity (or the editor)', _orEntitiesHtml
   && _orEntitiesHtml([ent], null, lib, []).includes('+ New entity') && !_orEntitiesHtml([], nd, lib, []).includes('+ New entity'));
 c.check('billing picker: current choice, no-key note only when it matters',
   _orBillingHtml({ billing: 'subscription', api_key_set: true }).includes('<option value="subscription" selected>')
-  && _orBillingHtml({ billing: 'api', api_key_set: false }).includes('no ANTHROPIC_API_KEY') && _orBillingHtml(null) === '');
+  && _orBillingHtml({ billing: 'api', api_key_set: false }).includes('no ANTHROPIC_API_KEY') && _orBillingHtml(null) === ''
+  && _orBillingHtml({ billing: 'api', api_key_set: true, billing_chosen: false }).includes('pay for every token')
+  && !_orBillingHtml({ billing: 'api', api_key_set: true, billing_chosen: true }).includes('or-warn'));
 // phase D: gates, Inbox, stats
 const gt = _orTaskHtml(task('post', { state: 'gate', agent: { name: 'Shop Poster' }, output: null, commits: 0 }), 'R1');
 c.check('gate: the task asks, Allow / Skip for that run + task', gt.includes('Shop Poster is a sensitive agent')

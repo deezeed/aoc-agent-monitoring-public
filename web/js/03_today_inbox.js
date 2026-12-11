@@ -178,6 +178,32 @@ function _bgStrandedLeft(rows, stranded){
   const ids=new Set((rows||[]).map(a=>a.worktree&&a.worktree.stranded_id).filter(Boolean));
   return (stranded||[]).filter(w=>!ids.has(w.id));
 }
+/* Pure: agents that failed and nobody dismissed yet (Dismiss = seen), minus
+   the background agents the Inbox already shows as dead/failed (their aoc_id). */
+function _failedAgents(sr, bgDead){
+  const shown=new Set((bgDead||[]).map(a=>a.aoc_id).filter(Boolean));
+  return ((sr&&sr.agents)||[]).filter(a=>a&&a.status==='error'&&!shown.has(a.id));
+}
+/* Pure: how many things need you -- exactly what the Inbox lists. Every
+   badge, the sidebar block and the status pill show this one number. */
+function _needsYouCount(sr, nowS, bgDead, stranded){
+  return _inboxItems(sr, nowS).length+(bgDead||[]).length+_bgStrandedLeft(bgDead, stranded).length
+    +_failedAgents(sr, bgDead).length+((sr&&sr.orch_attention)||[]).length+((sr&&sr.orch_holds)||[]).length;
+}
+/* Pure: the Inbox cards for failed agents; Dismiss removes the agent (= seen). */
+function _failedAgentsHtml(list){
+  if(!list||!list.length) return '';
+  return `<div class="bga-list">${list.map(a=>{
+    const when=[a.machine||'', a.completed_at?'failed at '+a.completed_at:''].filter(Boolean).join(' · ');
+    const err=String(a.error_message||a.error||'').trim();
+    return `<article class="td-card bga bga-failed">
+      <div class="ib-row"><span class="bga-tag bga-t-failed">Agent failed</span><span class="ib-name">${escHtml(a.name||a.id)}</span>
+        <span class="ib-when">${escHtml(when)}</span></div>
+      ${err?`<div class="bga-reason">${escHtml(err.length>300?err.slice(0,300)+'…':err)}</div>`:''}
+      <div class="ib-btns"><button class="adp-btn ib-btn" onclick="dismissAgent(${jsq(a.id)},${jsq(a.machine||'')})" title="Mark it seen: it leaves the Inbox and the Agents view">Dismiss</button>
+        <button class="adp-btn ib-btn" onclick="setView('agents')" title="Open the Agents view">Agents</button></div></article>`;
+  }).join('')}</div>`;
+}
 /* Pure: the agent cards. stranded = the stranded-worktree list (for its buttons). */
 function _bgAgentsHtml(items, nowS, stranded){
   if(!items||!items.length) return '';
@@ -484,14 +510,16 @@ function _inboxItems(sr, nowS){
    goes under the header and counts in it -- never "All clear" above it. */
 /* holds = an Orchestrate agent's held dangerous command (sr.orch_holds):
    its agent is no session of yours, so it gets its own block, also counted. */
-function _inboxHtml(items, nowS, stranded, bgDead, orch, holds){
+/* failed = _failedAgents (agents that failed, not dismissed yet). */
+function _inboxHtml(items, nowS, stranded, bgDead, orch, holds, failed){
   const nameOf=s=>s.display_name||s.project||(s.cwd||'').split(/[\\/]/).filter(Boolean).pop()||String(s.id||'').slice(0,8);
   bgDead=bgDead||[];
   orch=orch||[];
   holds=holds||[];
+  failed=failed||[];
   const strandedAll=stranded;
   stranded=_bgStrandedLeft(bgDead, stranded);
-  const n=items.length+bgDead.length+(stranded||[]).length+orch.length+holds.length;
+  const n=items.length+bgDead.length+(stranded||[]).length+orch.length+holds.length+failed.length;
   const head=`<div class="ib-head"><h2 class="ib-title">Inbox</h2><span class="ib-sub">${n?`${n} thing${n===1?'':'s'} need${n===1?'s':''} you`:'All clear'}</span></div>`;
   if(!n) return head+`<div class="ib-empty"><div class="ib-empty-mark">✓</div><div>Nothing needs you right now.</div><div class="ib-empty-sub">Permission prompts, questions, budget caps, sessions stopped by the usage limit, caches about to go cold, full contexts, stuck sessions and work an agent left behind show up here.</div></div>`;
   const usd=n=>'$'+(Number(n)||0).toFixed(2);
@@ -517,7 +545,7 @@ function _inboxHtml(items, nowS, stranded, bgDead, orch, holds){
         <span class="ib-when">${escHtml(when)}</span></div>
       ${ask}${cache}${_budgetBadgeHtml(s)}${_loopBadgeHtml(s)}${_ctxMeterHtml(s, nowS)}
       <div class="ib-btns">${btns}</div></article>`;
-  }).join('')}</div>`:'')+_bgAgentsHtml(bgDead, nowS, strandedAll)+((stranded||[]).length?_wtStrandedHtml(stranded, nowS):'');
+  }).join('')}</div>`:'')+(failed.length?_failedAgentsHtml(failed):'')+_bgAgentsHtml(bgDead, nowS, strandedAll)+((stranded||[]).length?_wtStrandedHtml(stranded, nowS):'');
 }
 function renderInbox(sr){
   const el=document.getElementById('inbox-area');
@@ -525,7 +553,8 @@ function renderInbox(sr){
   /* don't swap the DOM under an open "Details" or a focused button */
   if(el.contains(document.activeElement)&&document.activeElement!==el&&document.activeElement.tagName!=='BUTTON') return;
   /* orchestration first: plans, sensitive tasks and results waiting for you (web/js/19) */
-  const html=_inboxHtml(_inboxItems(sr, Date.now()/1000), Date.now()/1000, _wtStranded, _bgDead(_bgAgents), sr.orch_attention, sr.orch_holds);
+  const bgDead=_bgDead(_bgAgents);
+  const html=_inboxHtml(_inboxItems(sr, Date.now()/1000), Date.now()/1000, _wtStranded, bgDead, sr.orch_attention, sr.orch_holds, _failedAgents(sr, bgDead));
   if(el.innerHTML!==html) el.innerHTML=html;
 }
 function _todayHtml(sr, an, cm, nowS, todayStr, recaps, recapMode, resume, worktrees, stranded, bgAgents){

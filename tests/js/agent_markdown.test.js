@@ -13,6 +13,7 @@ const _lastProgressAt = {}; // _stuckSecs' free-variable dependency, kept empty 
 const src = readMonitorSource();
 eval(extractFunction(src, 'stxt'));
 eval(extractFunction(src, '_agentCost'));
+eval(extractFunction(src, '_fmtMoney'));
 eval(extractFunction(src, 'parseTimeStr'));
 eval(extractFunction(src, '_ctxPct'));
 eval(extractFunction(src, '_stuckSecs'));
@@ -52,7 +53,7 @@ c.check('project line present', defaultMd.includes('**Project:** AOC'));
 c.check('started/completed lines present', defaultMd.includes('**Started:**') && defaultMd.includes('**Completed:**'));
 
 // 4. tokens + cost line (tokens_used=50000, no estimated_cost -> falls back to tokens*rate/1e6)
-c.check('tokens + fallback cost line present', defaultMd.includes('**Tokens:** 50,000') && defaultMd.includes('$0.4500'));
+c.check('tokens + fallback cost line present', defaultMd.includes('**Tokens:** 50,000') && defaultMd.includes('$0.45'));
 
 // 4b. model line present when the agent carries one, absent when it doesn't
 c.check('model line present', defaultMd.includes('**Model:** claude-sonnet-4-5-20250514'));

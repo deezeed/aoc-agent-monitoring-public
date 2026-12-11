@@ -25,7 +25,7 @@ async function renderDiag(){
         <span style="flex:1;min-width:0;overflow-wrap:anywhere;color:${b.corrupt?'var(--r)':'var(--t2)'}">${escHtml(b.filename)}${b.corrupt?' ⚠ CORRUPT':''}</span>
         <span style="color:var(--t3)">${fmtBytes(b.size_bytes)}</span>
         <span style="color:var(--t3)">${fmtDate(b.mtime)}</span>
-        ${b.corrupt?'':`<button class="adp-btn" onclick="_restoreBackup(${jsq(b.filename)})" style="font-size:9px;padding:2px 10px;color:var(--r)">RESTORE</button>`}
+        ${b.corrupt?'':`<button class="adp-btn" onclick="_restoreBackup(${jsq(b.filename)})" style="font-size:11px;padding:2px 10px;color:var(--r)">RESTORE</button>`}
       </div>`).join('');
     el.innerHTML=`
       <div style="font-size:10px;font-family:var(--font2);color:var(--t3);margin-bottom:2px">
@@ -47,7 +47,7 @@ async function renderDiag(){
         <div class="hist-kpi"><div class="hk-val">${fmtBytes(d.db_size_bytes)}</div><div class="hk-lbl">history.db size</div></div>
         <div class="hist-kpi"><div class="hk-val">${d.backups_count??'—'}</div><div class="hk-lbl">Backups</div></div>
       </div>
-      <div style="font-size:9px;font-family:var(--font2);color:var(--t3);margin-bottom:6px">
+      <div style="font-size:11px;font-family:var(--font2);color:var(--t3);margin-bottom:6px">
         Daily snapshots of history.db, orchestration.db (runs, agent library, entities, schedules) and your settings. Restoring overwrites the live copy; a safety copy of whatever's currently live is taken automatically first.
       </div>
       <div id="backup-restore-msg" style="font-size:10px;font-family:var(--font2);margin-bottom:6px"></div>
@@ -337,24 +337,24 @@ async function showHistoryDetail(sid,baseUrl,token){
     const tags=d.tags||[];
     _histDetailTags=tags;
     const isRemote=!!baseUrl;
-    const fmtCost=_fmtCost;
+    const fmtCost=_fmtMoney;
     const fmtDur=_fmtDurShort;
     const col=st=>({done:'var(--g)',error:'var(--r)',running:'var(--c)',waiting:'var(--o)'})[st]||'var(--t3)';
     const body=document.getElementById('hist-body');
     body.innerHTML=`
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-        <button class="adp-btn" onclick="renderHistory()" style="font-size:9px;padding:2px 10px">← BACK</button>
+        <button class="adp-btn" onclick="renderHistory()" style="font-size:11px;padding:2px 10px">← BACK</button>
         <span style="font-family:var(--font2);font-size:11px;color:var(--c);letter-spacing:.1em">${escHtml(snap.project||'Session '+sid)}</span>
-        <span style="font-family:var(--font2);font-size:9px;color:var(--t3)">${snap.started_at||''}</span>
-        ${d.cc_version?`<span style="font-family:var(--font2);font-size:9px;color:var(--t3)" title="Claude Code version">v${escHtml(d.cc_version)}</span>`:''}
-        ${baseUrl?'':`<button class="adp-btn" style="font-size:9px;padding:2px 10px;margin-left:auto" onclick="openReplay(${jsq(sid)},'',${jsq(snap.project||'session')})" title="Replay this session step by step from its transcript">▶ REPLAY</button>`}
+        <span style="font-family:var(--font2);font-size:11px;color:var(--t3)">${snap.started_at||''}</span>
+        ${d.cc_version?`<span style="font-family:var(--font2);font-size:11px;color:var(--t3)" title="Claude Code version">v${escHtml(d.cc_version)}</span>`:''}
+        ${baseUrl?'':`<button class="adp-btn" style="font-size:11px;padding:2px 10px;margin-left:auto" onclick="openReplay(${jsq(sid)},'',${jsq(snap.project||'session')})" title="Replay this session step by step from its transcript">▶ REPLAY</button>`}
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
         ${tags.map(t=>isRemote
           ?`<span class="le-tag" title="${escHtml(t)}">${escHtml(t)}</span>`
           :`<button class="le-tag" onclick="_historyTagRemove(${jsq(sid)},${jsq(t)})" aria-label="Remove tag ${escHtml(t)}" title="Click to remove">${escHtml(t)} ✕</button>`
         ).join('')}
-        ${isRemote?'':`<input type="text" id="hist-tag-input" placeholder="+ tag" maxlength="30" style="font-family:var(--font2);font-size:9px;padding:2px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t);width:70px" onkeydown="if(event.key==='Enter'&&this.value.trim()){_historyTagAdd(${jsq(sid)},this.value.trim());this.value='';}">`}
+        ${isRemote?'':`<input type="text" id="hist-tag-input" placeholder="+ tag" maxlength="30" style="font-family:var(--font2);font-size:11px;padding:2px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t);width:70px" onkeydown="if(event.key==='Enter'&&this.value.trim()){_historyTagAdd(${jsq(sid)},this.value.trim());this.value='';}">`}
       </div>
       ${agents.length?`
       <div class="hist-section">AGENTS (${agents.length})</div>
@@ -368,15 +368,15 @@ async function showHistoryDetail(sid,baseUrl,token){
         return `<div class="hist-row" style="cursor:default">
         <span style="font-family:var(--font2);font-size:11px;color:${col(a.status)};min-width:36px">${escHtml(a.unit||String(a.agent_id).slice(-4).toUpperCase())}</span>
         <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${parent?`<span style="color:var(--t3)" title="Spawned by ${escHtml(parent.name||'')}">↳ </span>`:''}${escHtml(a.name||'')}</span>
-        ${children.length?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2)" title="${escHtml(children.map(c=>c.name||'').join(', '))}">${children.length} subagent${children.length!==1?'s':''}↓</span>`:''}
-        ${a.model?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.model)}">${escHtml(a.model)}</span>`:''}
-        ${a.subagent_type?`<span style="font-size:9px;color:rgba(var(--c-rgb),.75);font-family:var(--font2);background:rgba(var(--c-rgb),.08);border-radius:4px;padding:1px 6px" title="Subagent type">${escHtml(a.subagent_type)}</span>`:''}
-        ${a.tool_use_count!=null?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2)" title="Tool calls">${a.tool_use_count} tc</span>`:''}
+        ${children.length?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2)" title="${escHtml(children.map(c=>c.name||'').join(', '))}">${children.length} subagent${children.length!==1?'s':''}↓</span>`:''}
+        ${a.model?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.model)}">${escHtml(a.model)}</span>`:''}
+        ${a.subagent_type?`<span style="font-size:11px;color:rgba(var(--c-rgb),.75);font-family:var(--font2);background:rgba(var(--c-rgb),.08);border-radius:4px;padding:1px 6px" title="Subagent type">${escHtml(a.subagent_type)}</span>`:''}
+        ${a.tool_use_count!=null?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2)" title="Tool calls">${a.tool_use_count} tc</span>`:''}
         ${a.detected_via==='transcript'?`<span class="hookmiss-badge" title="${escHtml(_hookMissTitle(a))}">⚠ HOOK MISS</span>`:''}
         <span class="hist-chip ${a.status==='done'?'ok':a.status==='error'?'err':'cost'}">${a.status}</span>
         ${a.cost?`<span class="hist-chip cost">${fmtCost(a.cost)}</span>`:''}
-        <span style="font-family:var(--font2);font-size:9px;color:var(--t3)">${fmtDur(a.duration_s)}</span>
-        <span style="font-family:var(--font2);font-size:9px;color:var(--t3)">${a.task_done}/${a.task_total}t</span>
+        <span style="font-family:var(--font2);font-size:11px;color:var(--t3)">${fmtDur(a.duration_s)}</span>
+        <span style="font-family:var(--font2);font-size:11px;color:var(--t3)">${a.task_done}/${a.task_total} task${a.task_total===1?'':'s'}</span>
       </div>${a.status==='error'&&a.error_msg?`<div style="margin:-2px 0 4px;padding:6px 10px 6px 46px;font-size:10px;color:rgba(240,164,151,.85);font-family:var(--font2);line-height:1.4;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow-y:auto">${escHtml(a.error_msg)}</div>`:''}`;
       }).join('')}`:''}
       ${files.length?`
@@ -386,7 +386,7 @@ async function showHistoryDetail(sid,baseUrl,token){
           <span class="fe-badge">${f.type==='new'?'NEW':'MOD'}</span>
           <span class="fe-name" style="font-size:11px">${escHtml(f.path)}</span>
           ${f.lines?`<span class="fe-lines">${escHtml(f.lines)}L</span>`:''}
-          <span style="font-size:9px;color:var(--t3);font-family:var(--font2)">${f.agent_id.slice(-4).toUpperCase()}</span>
+          <span style="font-size:11px;color:var(--t3);font-family:var(--font2)">${f.agent_id.slice(-4).toUpperCase()}</span>
         </div>`).join('')}${files.length>30?`<div style="font-size:10px;color:var(--t3);padding:3px">+${files.length-30} more</div>`:''}</div>`:''}
     `;
   }catch(e){ log('Error loading session detail: '+e.message,'error'); }
@@ -423,7 +423,7 @@ async function renderKpi(sr){
   const agents = sr.agents||[];
   const runCount = agents.filter(a=>a.status==='running'||a.status==='waiting').length;
   const fmtDur = s=>_fmtDurShort(s,true);
-  const fmtCost = c=>c!=null&&c>0?'$'+(+c).toFixed(3):'$0';
+  const fmtCost = c=>c!=null&&c>0?_fmtMoney(c):'$0';
   const td = (_kpiAnalytics||{}).today||{};
   const total = (_kpiAnalytics||{}).total||{};
   const todayAgents = td.agents!=null ? td.agents : null;
@@ -475,7 +475,7 @@ async function renderKpi(sr){
   const tokFmt = totalTokens>=1e6?(totalTokens/1e6).toFixed(2)+'M':totalTokens>=1000?Math.round(totalTokens/1000)+'K':String(totalTokens||0);
   const textColor = sessionCost>0?(pct>0.9?'#ff5050':pct>0.65?'#ffa040':'rgba(76,194,133,.9)'):'rgba(255,255,255,.3)';
   const costEl = el('kpi-cost');
-  if(costEl){ costEl.textContent='$'+sessionCost.toFixed(3); costEl.setAttribute('fill',textColor); }
+  if(costEl){ costEl.textContent=_fmtMoney(sessionCost); costEl.setAttribute('fill',textColor); }
   const tokEl = el('cost-gauge-tok');
   if(tokEl) tokEl.textContent=totalTokens>0?tokFmt+' tok':'— tok';
   if(sessionCost>_prevCost&&_prevCost>=0){
@@ -487,7 +487,7 @@ async function renderKpi(sr){
      budget), re-arms once cost drops back under the limit (new session/reset) */
   if(_budgetLimit>0&&sessionCost>=_budgetLimit&&!_budgetAlerted){
     _budgetAlerted=true;
-    _browserNotify('AOC — Budget exceeded', `Session cost $${sessionCost.toFixed(3)} has reached your $${_budgetLimit.toFixed(2)} budget`);
+    _browserNotify('AOC — Budget exceeded', `Session cost ${_fmtMoney(sessionCost)} has reached your ${_fmtMoney(_budgetLimit)} budget`);
   } else if(sessionCost<_budgetLimit){
     _budgetAlerted=false;
   }

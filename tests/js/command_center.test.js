@@ -48,7 +48,7 @@ const notifs = [{ t: '20:00:01', type: 'success', msg: 'REAL-TIME AGENT TRACKING
   { t: '20:02:00', type: 'info', msg: 'Shortcuts: Y C B' }];
 const p = _commandParts(sr, d, 1793130000, '2026-10-27', notifs);
 c.check('overview: sessions, agents, waiting, plan limit, spend, watchdog', p.ov.includes('2 sessions open') && p.ov.includes('1 running')
-  && p.ov.includes('1 waiting') && p.ov.includes('84% of the 5-hour window') && p.ov.includes('class="warn">84%') && p.ov.includes('$12.35') && p.ov.includes('Running'));
+  && p.ov.includes('1 in Inbox') && p.ov.includes('84% of the 5-hour window') && p.ov.includes('class="warn">84%') && p.ov.includes('$12.35') && p.ov.includes('Running'));
 c.check('hero: title only, numbers in the legend row', p.hero.includes('AGENT OPERATIONS CENTER') && !p.hero.includes('$')
   && p.heroStats.includes('<b>2</b>sessions') && p.heroStats.includes('cc-hs warn"><i></i><b>1</b>waiting')
   && p.heroStats.includes('cc-hs ok"><i></i><b>1</b>agent live') && p.heroStats.includes('<b>$12.35</b>today'));
@@ -74,9 +74,17 @@ c.check('empty states', e.ags.includes('No Claude Code session is open') && e.tl
 c.check('one cache day -> no chart', _commandParts(sr, { cache: { stats: { total: {}, by_day: [{ cost: 1 }] } } }, 0, '', []).cache.includes('Not enough days'));
 c.check('shell has every panel id', ['cc-ov', 'cc-hero-txt', 'cc-hero-stats', 'cc-feed', 'cc-ags', 'cc-tl', 'cc-sys', 'cc-cache', 'cc-models', 'cc-models-n', 'cc-foot', 'cc-globe']
   .every(id => _commandShell().includes(`id="${id}"`)));
-c.check('pill', _ccPillState(null, 0)[1] === 'OFFLINE' && _ccPillState(sr, 30000)[1] === 'OFFLINE' && _ccPillState(sr, 1000)[1] === 'ATTENTION'
-  && _ccPillState({ sessions_list: [] }, 0)[1] === 'OPTIMAL' && _ccPillState({ infra_health: { watchdog: { pid_alive: false } } }, 0)[1] === 'DEGRADED'
-  && _ccPillState({ agents: [{ status: 'error' }] }, 0)[1] === 'DEGRADED');
+c.check('pill', _ccPillState(null, 0)[1] === 'OFFLINE' && _ccPillState(sr, 30000)[1] === 'OFFLINE' && _ccPillState(sr, 1000)[1].startsWith('ATTENTION · ')
+  && _ccPillState({ sessions_list: [] }, 0)[1] === 'OPTIMAL' && _ccPillState({ infra_health: { watchdog: { pid_alive: false } } }, 0)[1] === 'DEGRADED');
+c.check('pill: a failed agent is not red -- ATTENTION with the Inbox count, click opens Inbox',
+  _ccPillState({ agents: [{ status: 'error' }] }, 0, 3).join('|') === 'attn|ATTENTION · 3|3 things need you -- click for Inbox|inbox'
+  && _ccPillState({ agents: [{ status: 'error' }] }, 0, 0)[1] === 'OPTIMAL');
+c.check('pill: every state explains itself; DEGRADED and CHECK HOOKS open Health',
+  _ccPillState({ infra_health: { watchdog: { pid_alive: false } } }, 0, 5)[3] === 'diag'
+  && _ccPillState({ infra_health: { watchdog: { pid_alive: false } } }, 0)[2].includes('watchdog')
+  && [_ccPillState(null, 0), _ccPillState({}, 0, 0), _ccPillState({}, 0, 1)].every(s => s[2].length > 10));
+c.check('overview "Needs you" shows the Inbox count', _commandParts(sr, { needs: 4 }, 0, '', []).ov.includes('4 in Inbox')
+  && _commandParts({}, { needs: 0 }, 0, '', []).ov.includes('Nothing waiting'));
 const tb = { l: 100, r: 300, t: 50, b: 150 };
 c.check('satellite hidden behind the title, fading in around it', _ccSatAlpha(200, 100, tb) === 0 && _ccSatAlpha(100, 50, tb) === 0
   && _ccSatAlpha(92, 100, tb) === 0.5 && _ccSatAlpha(200, 158, tb) === 0.5 && _ccSatAlpha(300 + 12, 150 + 16, tb) === 1

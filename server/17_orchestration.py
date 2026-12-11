@@ -280,12 +280,17 @@ _ORCH_RULES_MAX = 4000
 def _orch_settings():
     """Orchestration settings: billing = "api" (ANTHROPIC_API_KEY, if set) or
     "subscription" (your claude.ai login, plan limits apply); rules = your
-    house rules, given to every agent, the planner and the review."""
+    house rules, given to every agent, the planner and the review.
+    Not chosen yet: the API key if one is set, else the subscription (without
+    a key Claude Code runs on your login anyway); billing_chosen says which."""
     d = _load_json_file(ORCH_SETTINGS_FILE, {})
     d = d if isinstance(d, dict) else {}
-    return {"billing": d.get("billing") if d.get("billing") in _ORCH_BILLING else "api",
+    key = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    chosen = d.get("billing") in _ORCH_BILLING
+    return {"billing": d["billing"] if chosen else ("api" if key else "subscription"),
+            "billing_chosen": chosen,
             "rules": str(d.get("rules") or "")[:_ORCH_RULES_MAX],
-            "api_key_set": bool(os.environ.get("ANTHROPIC_API_KEY"))}
+            "api_key_set": key}
 
 
 def _orch_settings_save(data):
@@ -304,8 +309,11 @@ def _orch_settings_save(data):
     if "billing" not in data and "rules" not in data:
         return {"ok": False, "error": "nothing to save"}
     os.makedirs(AOC_DATA_DIR, exist_ok=True)
+    out = {"rules": cur["rules"]}
+    if "billing" in data or cur["billing_chosen"]:
+        out["billing"] = cur["billing"]  # saving rules alone doesn't fix the default
     with open(ORCH_SETTINGS_FILE, "w", encoding="utf-8") as f:
-        json.dump({"billing": cur["billing"], "rules": cur["rules"]}, f, ensure_ascii=False)
+        json.dump(out, f, ensure_ascii=False)
     return dict(_orch_settings(), ok=True)
 
 

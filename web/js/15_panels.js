@@ -65,21 +65,21 @@ function _renderAdp(){
   // condition as the breakdown above, so it's tracked independently.
   if(a.tool_use_count!=null) tokBreakdownParts.push(`${a.tool_use_count} tool call${a.tool_use_count!==1?'s':''}`);
   const tokBreakdown=tokBreakdownParts.join(' · ');
-  const tokStr=a.tokens_used?`<span style="font-size:10px;color:rgba(76,194,133,.8);font-family:var(--font2)"${tokBreakdown?` title="${escHtml(tokBreakdown)}"`:''}>$${_agentCost(a).toFixed(4)}</span>`:'';
+  const tokStr=a.tokens_used?`<span style="font-size:10px;color:rgba(76,194,133,.8);font-family:var(--font2)"${tokBreakdown?` title="${escHtml(tokBreakdown)}"`:''}>${_fmtMoney(_agentCost(a))}</span>`:'';
   // token_limit already draws a context-window progress bar on the agent
   // card (renderAgents' tokensHtml) but was never surfaced here -- same
   // field, compact badge form for the header row instead of a full bar.
   const ctxPct=_ctxPct(a);
-  const ctxStr=ctxPct!==null?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2)" title="Context window used: ${Number(a.tokens_used).toLocaleString()} / ${Number(a.token_limit).toLocaleString()} tokens">${ctxPct}% ctx</span>`:'';
+  const ctxStr=ctxPct!==null?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2)" title="Context window used: ${Number(a.tokens_used).toLocaleString()} / ${Number(a.token_limit).toLocaleString()} tokens">${ctxPct}% ctx</span>`:'';
   // Raw model string, same truncate-with-title-tooltip treatment as the
   // COST BY MODEL bar labels in History -> Analytics -- this is the one
   // model field on an agent, it was tracked and costed server-side but
   // never actually shown anywhere on the live agent itself until now.
-  const modelStr=a.model?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.model)}">${escHtml(a.model)}</span>`:'';
+  const modelStr=a.model?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(a.model)}">${escHtml(a.model)}</span>`:'';
   // subagent_type (e.g. "general-purpose", "Explore", "Plan") was sitting
   // in tool_input at hook registration time but never captured before --
   // the only way to tell agents apart was their free-text description.
-  const subagentTypeStr=a.subagent_type?`<span style="font-size:9px;color:rgba(var(--c-rgb),.75);font-family:var(--font2);background:rgba(var(--c-rgb),.08);border-radius:4px;padding:1px 6px" title="Subagent type">${escHtml(a.subagent_type)}</span>`:'';
+  const subagentTypeStr=a.subagent_type?`<span style="font-size:11px;color:rgba(var(--c-rgb),.75);font-family:var(--font2);background:rgba(var(--c-rgb),.08);border-radius:4px;padding:1px 6px" title="Subagent type">${escHtml(a.subagent_type)}</span>`:'';
   // detected_via==='transcript' (this agent's PreToolUse hook never fired,
   // caught by the transcript fallback instead) already surfaces as a
   // HOOK MISS badge on the card, the AGENTS-tab row, SUMMARY, Compare,
@@ -92,12 +92,12 @@ function _renderAdp(){
   // spawned this one. Clickable straight to the parent's own detail
   // panel, same pattern as the rest of this header's badges.
   const parentAgent=_resolveParentAgent(a);
-  const parentStr=parentAgent?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2);cursor:pointer" onclick="openAgentDetail(${jsq(parentAgent.id)},null)" title="Spawned by this agent — click to open">↳ ${escHtml(parentAgent.name)}</span>`:'';
+  const parentStr=parentAgent?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2);cursor:pointer" onclick="openAgentDetail(${jsq(parentAgent.id)},null)" title="Spawned by this agent — click to open">↳ ${escHtml(parentAgent.name)}</span>`:'';
   // Reverse direction of the same thread -- TREE already draws a childCount
   // badge (${childCount}↓) on a parent node, but nothing told you that from
   // an orchestrator agent's own detail panel.
   const childAgents=_resolveChildAgents(a);
-  const childStr=childAgents.length?`<span style="font-size:9px;color:var(--t3);font-family:var(--font2);cursor:pointer" onclick="openAgentDetail(${jsq(childAgents[0].id)},null)" title="${escHtml(childAgents.map(c=>c.name).join(', '))}">spawned ${childAgents.length} subagent${childAgents.length!==1?'s':''} →</span>`:'';
+  const childStr=childAgents.length?`<span style="font-size:11px;color:var(--t3);font-family:var(--font2);cursor:pointer" onclick="openAgentDetail(${jsq(childAgents[0].id)},null)" title="${escHtml(childAgents.map(c=>c.name).join(', '))}">spawned ${childAgents.length} subagent${childAgents.length!==1?'s':''} →</span>`:'';
   // Same _stuckSecs() signal the card already showed (>300s since this
   // running agent's last task completion) -- the detail panel, the surface
   // you'd actually click into to investigate why an agent looks frozen,
@@ -105,11 +105,11 @@ function _renderAdp(){
   const stuckSecs=_stuckSecs(a);
   const stuckStr=stuckSecs>300?`<div class="stuck-badge">⚠ STUCK — no progress for ${stuckSecs<3600?Math.floor(stuckSecs/60)+'m':Math.floor(stuckSecs/3600)+'h'}</div>`:'';
   const isRunning=a.status==='running'||a.status==='waiting';
-  const liveBadge=isRunning?`<div class="live-badge" style="font-size:9px;letter-spacing:.07em;margin-left:auto;margin-right:4px"><div class="dot"></div>LIVE</div>`:'';
+  const liveBadge=isRunning?`<div class="live-badge" style="font-size:10px;letter-spacing:.07em;margin-left:auto;margin-right:4px"><div class="dot"></div>LIVE</div>`:'';
   const tasks=a.tasks||[];
   const activeTask=isRunning?tasks.find(t=>!t.done):null;
   const activeTaskHtml=activeTask?`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 9px;border-radius:7px;background:rgba(var(--c-rgb),.06);border:1px solid rgba(var(--c-rgb),.18)">
-    <span style="font-size:9px;font-family:var(--font2);color:rgba(var(--c-rgb),.7);letter-spacing:.09em;flex-shrink:0">► NOW</span>
+    <span style="font-size:10px;font-family:var(--font2);color:rgba(var(--c-rgb),.7);letter-spacing:.09em;flex-shrink:0">► NOW</span>
     <span style="font-size:11px;color:var(--c);font-family:var(--font2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(activeTask.label||'')}</span>
   </div>`:'';
   const hdrEl=document.getElementById('adp-hdr');
@@ -119,7 +119,7 @@ function _renderAdp(){
       <div style="font-size:13px;font-weight:700;color:${col};margin-bottom:3px;line-height:1.3">${escHtml(a.name)}</div>
       ${a.description?`<div style="font-size:11px;color:var(--t2);line-height:1.45;margin-bottom:5px">${escHtml(a.description)}</div>`:''}
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-        <div class="status-pill ${escHtml(a.status)}" style="font-size:9px;padding:2px 7px"><span class="sdot"></span>${escHtml(stLabel)}</div>
+        <div class="status-pill ${escHtml(a.status)}" style="font-size:11px;padding:2px 7px"><span class="sdot"></span>${escHtml(stLabel)}</div>
         ${elapsedStr?`<span style="font-size:10px;font-family:var(--font2);color:var(--t3)">${elapsedStr}</span>`:''}
         ${tokStr}
         ${ctxStr}
@@ -133,7 +133,7 @@ function _renderAdp(){
       ${activeTaskHtml}
     </div>
     ${liveBadge}
-    <button class="adp-btn" onclick="exportAgentDetail()" title="Export agent report to clipboard [E]" style="padding:3px 10px;font-size:9px;margin-right:4px;flex-shrink:0">⎘ MD</button>
+    <button class="adp-btn" onclick="exportAgentDetail()" title="Export agent report to clipboard [E]" style="padding:3px 10px;font-size:11px;margin-right:4px;flex-shrink:0">⎘ MD</button>
     <button class="adp-close" onclick="closeAgentDetail()" aria-label="Close">✕</button>
   `;
   const logCount=(a.log||[]).length;
@@ -169,12 +169,12 @@ function _renderAdpBody(){
       bodyEl.innerHTML='<div style="color:var(--t3);font-family:var(--font2);font-size:11px;text-align:center;padding:50px 0;letter-spacing:.08em">// no tasks defined</div>';
       return;
     }
-    const errHtml=(a.status==='error'&&a.error_message)?`<div style="margin-bottom:8px;padding:7px 10px;border-radius:8px;background:rgba(239,106,87,.06);border:1px solid rgba(239,106,87,.2);border-left:3px solid var(--r)"><div style="font-size:9px;font-family:var(--font2);color:var(--r);letter-spacing:.08em;margin-bottom:3px">ERROR DETAIL</div><div style="font-size:11px;color:rgba(240,164,151,.85);font-family:var(--font2);line-height:1.5;word-break:break-all">${escHtml(a.error_message)}</div></div>`:'';
+    const errHtml=(a.status==='error'&&a.error_message)?`<div style="margin-bottom:8px;padding:7px 10px;border-radius:8px;background:rgba(239,106,87,.06);border:1px solid rgba(239,106,87,.2);border-left:3px solid var(--r)"><div style="font-size:10px;font-family:var(--font2);color:var(--r);letter-spacing:.08em;margin-bottom:3px">ERROR DETAIL</div><div style="font-size:11px;color:rgba(240,164,151,.85);font-family:var(--font2);line-height:1.5;word-break:break-all">${escHtml(a.error_message)}</div></div>`:'';
     bodyEl.innerHTML=`<div class="adp-sec">TASKS — ${done}/${tasks.length} COMPLETE</div>`+errHtml+
       tasks.map(t=>`<div class="adp-task-row ${t.done?'done':'pend'}">
         <span style="flex-shrink:0">${t.done?'✓':'·'}</span>
         <span style="flex:1">${escHtml(t.label||'')}</span>
-        ${t.completed_at?`<span style="font-size:9px;font-family:var(--font2);color:var(--t3);flex-shrink:0">${t.completed_at}</span>`:''}
+        ${t.completed_at?`<span style="font-size:11px;font-family:var(--font2);color:var(--t3);flex-shrink:0">${t.completed_at}</span>`:''}
       </div>`).join('');
   } else if(_adpTab==='files'){
     const files=a.files_changed||[];
@@ -210,7 +210,7 @@ function _agentToMarkdown(a,headingPrefix='# AGENT: ',parentName=null,childNames
   const tasksDone=(a.tasks||[]).filter(t=>t.done).length;
   const tasksTotal=(a.tasks||[]).length;
   const pct=tasksTotal>0?Math.round(tasksDone/tasksTotal*100):0;
-  const cost=a.tokens_used?_agentCost(a).toFixed(4):null;
+  const cost=a.tokens_used?_fmtMoney(_agentCost(a)):null;
   const stLabel=stxt(a);
   let md=`${headingPrefix}${a.name}\n`;
   md+=`**Status:** ${stLabel}\n`;
@@ -224,7 +224,7 @@ function _agentToMarkdown(a,headingPrefix='# AGENT: ',parentName=null,childNames
     const secs=Math.max(0,Math.floor((endMs-startMs)/1000));
     md+=`**Duration:** ${secs<60?secs+'s':Math.floor(secs/60)+'m '+(secs%60)+'s'}\n`;
   }
-  if(a.tokens_used) md+=`**Tokens:** ${Number(a.tokens_used).toLocaleString()}${cost?' ($'+cost+')':''}\n`;
+  if(a.tokens_used) md+=`**Tokens:** ${Number(a.tokens_used).toLocaleString()}${cost?' ('+cost+')':''}\n`;
   if(a.token_limit&&a.tokens_used) md+=`**Context used:** ${_ctxPct(a)}% (${Number(a.tokens_used).toLocaleString()} / ${Number(a.token_limit).toLocaleString()})\n`;
   if(a.model) md+=`**Model:** ${a.model}\n`;
   if(a.subagent_type) md+=`**Subagent type:** ${a.subagent_type}\n`;
@@ -297,7 +297,7 @@ function exportSessionDetail(sessionId){
   }
   md+=`**Agents:** ${agents.length}\n`;
   if(tasksTotal) md+=`**Tasks:** ${tasksDone}/${tasksTotal}\n`;
-  if(totalTokens>0) md+=`**Tokens:** ${Number(totalTokens).toLocaleString()} (~$${totalCost.toFixed(4)})\n`;
+  if(totalTokens>0) md+=`**Tokens:** ${Number(totalTokens).toLocaleString()} (~${_fmtMoney(totalCost)})\n`;
   md+='\n';
   if(agents.length){
     md+=`## Agents\n\n`;

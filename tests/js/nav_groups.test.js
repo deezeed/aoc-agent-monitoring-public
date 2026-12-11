@@ -21,12 +21,13 @@ function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt
 eval(extractFunction(src, 'jsq'));
 eval(sliceConst('_HIST_TABS', '{', '\n};'));
 eval(sliceConst('_HIST_GROUPS', '[', '\n];'));
+eval(sliceConst('_HIST_PRIMARY', '[', '];'));
+eval(sliceConst('_HIST_PRESETS', '[', '];'));
 eval(sliceConst('_VIZ_VIEWS', '[', '];'));
 var _histTab = 'sessions';
-var _histGroupLast = {};
 let renders = 0;
 function renderHistory() { renders++; }
-for (const n of ['_histGroupOf', '_histTabsHtml', '_histPick', '_histPickGroup', '_isVizView', '_vizSwitchHtml'])
+for (const n of ['_histGroupOf', '_histTabsHtml', '_histPick', '_isVizView', '_vizSwitchHtml', '_localDateStr', '_histPresetRange', '_histPresetsHtml'])
   eval(extractFunction(src, n));
 
 // --- groups cover every tab exactly once ---
@@ -43,23 +44,32 @@ const unknown = [...used].filter(k => !(k in _HIST_TABS));
 c.check('all _histTab keys used in the page are tabs (' + unknown.join(',') + ')', unknown.length === 0 && used.size >= 10);
 c.check('old tab keys kept', ['sessions', 'search', 'analytics', 'cache', 'commits', 'clients', 'models', 'context', 'failures', 'permissions', 'memory'].every(k => k in _HIST_TABS));
 
-// --- _histTabsHtml ---
-let h = _histTabsHtml('failures');
-c.check('open group marked', /hg-tab active"[^>]*>TUNE UP</.test(h));
-c.check('open tab marked', /adp-tab active"[^>]*>FAILURES</.test(h));
-c.check('only the open group\'s tabs drawn', h.includes('PERMISSIONS') && !h.includes('>COMMITS<') && !h.includes('>SESSIONS<'));
-c.check('unknown tab falls back to the first group', _histGroupOf('nope')[0] === 'past' && _histTabsHtml('nope').includes('>SESSIONS<'));
+// --- _histTabsHtml: one row, the main tabs + "More" ---
+let h = _histTabsHtml('sessions');
+c.check('one row: four main tabs, the open one marked', (h.match(/class="hg-tab[ "]/g) || []).length === 4 && /hg-tab active"[^>]*>SESSIONS</.test(h)
+  && !h.includes('adp-tabs'));
+c.check('More lists every other tab once, grouped', keys.filter(k => !_HIST_PRIMARY.includes(k)).every(k => (h.match(new RegExp(`value="${k}"`, 'g')) || []).length === 1)
+  && h.includes('<optgroup label="SPEND">') && h.includes('<optgroup label="TUNE UP">') && h.includes('>MORE…<'));
+h = _histTabsHtml('failures');
+c.check('a More page: picked in the select, no main tab marked', h.includes('value="failures" selected') && h.includes('hist-more active') && !h.includes('hg-tab active') && !h.includes('MORE…'));
+c.check('unknown tab falls back to Sessions', /hg-tab active"[^>]*>SESSIONS</.test(_histTabsHtml('nope')));
 c.check('tab tooltips escaped', !/title="[^"]*'[^"]*"/.test(_histTabsHtml('models')));
+c.check('the main tabs are real tabs', _HIST_PRIMARY.every(k => k in _HIST_TABS));
 
 // --- picking ---
 _histPick('commits');
 c.check('pick sets tab + renders', _histTab === 'commits' && renders === 1);
-_histPickGroup('past');
-c.check('new group opens its first tab', _histTab === 'sessions');
-_histPickGroup('spend');
-c.check('group reopens the tab you left it on', _histTab === 'commits');
-_histPickGroup('bogus');
-c.check('unknown group ignored', _histTab === 'commits' && renders === 3);
+
+// --- period presets for Sessions ---
+const now = new Date(2026, 10, 27, 15, 0).getTime();
+c.check('presets: today / 7 days / 30 days / all', _histPresetRange('today', now).join() === '2026-11-27,2026-11-27'
+  && _histPresetRange('7d', now).join() === '2026-11-21,2026-11-27' && _histPresetRange('30d', now).join() === '2026-10-29,2026-11-27'
+  && _histPresetRange('all', now).join() === ',');
+c.check('preset matching the dates is marked, custom dates mark none',
+  /hg-tab active"[^>]*>7 days</.test(_histPresetsHtml('2026-11-21', '2026-11-27', now)) && /hg-tab active"[^>]*>All</.test(_histPresetsHtml('', '', now))
+  && !_histPresetsHtml('2026-01-01', '2026-11-27', now).includes('active'));
+c.check('date fields are labelled From / To', src.includes('<label class="hist-date">From <input type="date" id="hist-search-from"')
+  && src.includes('<label class="hist-date">To <input type="date" id="hist-search-to"'));
 
 // --- live views ---
 c.check('four live views', _VIZ_VIEWS.map(v => v[0]).join() === 'timeline,graph,heat,tree');
@@ -73,6 +83,6 @@ c.check('sidebar has one Views entry', src.includes('id="vt-views"') && !/id="vt
 c.check('hotkeys still open each live view', ["setView('timeline')", "setView('graph')", "setView('heat')", "setView('tree')"].every(x => src.includes(`: ${x}`) || src.includes(x)));
 c.check('every live view keeps its area', ['timeline', 'graph', 'heat', 'tree'].every(v => src.includes(`id="${v}-area"`)));
 c.check('switcher container present', src.includes('id="viz-switch"'));
-c.check('renderHistory draws the grouped tabs', extractFunction(src, 'renderHistory').includes('_histTabsHtml(_histTab)'));
+c.check('renderHistory draws the tabs', extractFunction(src, 'renderHistory').includes('_histTabsHtml(_histTab)'));
 
 c.finish();

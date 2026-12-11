@@ -131,7 +131,7 @@ function _graphNodeHover(event, agentId){
   const col=sCol(a.status);
   const stLabel=stxt(a);
   const dt=(a.tasks||[]).filter(t=>t.done).length, tt=(a.tasks||[]).length;
-  const cost=a.tokens_used?`$${_agentCost(a).toFixed(4)}`:null;
+  const cost=a.tokens_used?_fmtMoney(_agentCost(a)):null;
   // Shared by GRAPH and TREE (_treeNodeHover wraps this), yet TREE -- the
   // one view that's literally about parent_id hierarchy -- never
   // mentioned it in its own hover tooltip; the layout showed it, the text
@@ -139,12 +139,12 @@ function _graphNodeHover(event, agentId){
   const parentAg=_resolveParentAgent(a);
   const childAgs=_resolveChildAgents(a);
   tip.innerHTML=`<div style="font-weight:700;color:${col};margin-bottom:3px;font-size:12px">${escHtml(a.name)}</div>
-<div style="color:${col};font-size:9px;font-family:var(--font2);letter-spacing:.08em;margin-bottom:5px">${escHtml(stLabel)}</div>
+<div style="color:${col};font-size:10px;font-family:var(--font2);letter-spacing:.08em;margin-bottom:5px">${escHtml(stLabel)}</div>
 ${a.description?`<div style="color:var(--t2);margin-bottom:5px;line-height:1.4;font-size:10px">${escHtml(a.description)}</div>`:''}
-${a.model?`<div style="color:var(--t3);margin-bottom:5px;font-size:9px;font-family:var(--font2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(a.model)}</div>`:''}
-${parentAg?`<div style="color:var(--t3);margin-bottom:5px;font-size:9px;font-family:var(--font2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ spawned by ${escHtml(parentAg.name)}</div>`:''}
-${childAgs.length?`<div style="color:var(--t3);margin-bottom:5px;font-size:9px;font-family:var(--font2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">spawned ${childAgs.length} subagent${childAgs.length!==1?'s':''} →</div>`:''}
-<div style="font-family:var(--font2);font-size:9px;color:var(--t3);display:flex;gap:10px;flex-wrap:wrap">
+${a.model?`<div style="color:var(--t3);margin-bottom:5px;font-size:11px;font-family:var(--font2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(a.model)}</div>`:''}
+${parentAg?`<div style="color:var(--t3);margin-bottom:5px;font-size:11px;font-family:var(--font2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ spawned by ${escHtml(parentAg.name)}</div>`:''}
+${childAgs.length?`<div style="color:var(--t3);margin-bottom:5px;font-size:11px;font-family:var(--font2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">spawned ${childAgs.length} subagent${childAgs.length!==1?'s':''} →</div>`:''}
+<div style="font-family:var(--font2);font-size:11px;color:var(--t3);display:flex;gap:10px;flex-wrap:wrap">
   ${a.detected_via==='transcript'?`<span style="color:rgba(224,161,58,.95)">⚠ HOOK MISS</span>`:''}
   ${_stuckSecs(a)>300?`<span style="color:rgba(224,161,58,.95)">⚠ STUCK</span>`:''}
   ${a.subagent_type?`<span>${escHtml(a.subagent_type)}</span>`:''}
@@ -154,7 +154,7 @@ ${childAgs.length?`<div style="color:var(--t3);margin-bottom:5px;font-size:9px;f
   ${(a.files_changed||[]).length?`<span>${a.files_changed.length} files</span>`:''}
 </div>
 ${a.status==='error'&&a.error_message?`<div style="margin-top:6px;font-size:10px;color:rgba(240,164,151,.9);font-family:var(--font2);word-break:break-all">${escHtml(a.error_message.slice(0,100))}</div>`:''}
-<div style="margin-top:6px;font-size:9px;color:var(--t3);font-family:var(--font2)">click to open detail panel</div>`;
+<div style="margin-top:6px;font-size:11px;color:var(--t3);font-family:var(--font2)">click to open detail panel</div>`;
   tip.style.display='block';
   const _move=e=>{
     const vw=window.innerWidth, vh=window.innerHeight;
@@ -549,9 +549,9 @@ async function _pushLoad(){
   let mine='';
   try{ const reg=await navigator.serviceWorker.getRegistration(); const sub=reg&&await reg.pushManager.getSubscription(); mine=sub?sub.endpoint:''; }catch(e){}
   list.innerHTML=(_pushInfo.devices||[]).map(d=>`<div style="display:flex;align-items:center;gap:8px;font-size:11px">
-    <span>📱 ${escHtml(d.label||'Device')}${d.endpoint===mine?' <span style="color:var(--g);font-size:9px">THIS DEVICE</span>':''}</span>
-    <span style="color:var(--t3);font-size:9px">since ${d.created?new Date(d.created*1000).toLocaleDateString():'?'}</span>
-    <button class="adp-btn" style="font-size:9px;padding:2px 8px;margin-left:auto" onclick="_pushRemove(${jsq(d.endpoint)})">Remove</button></div>`).join('');
+    <span>📱 ${escHtml(d.label||'Device')}${d.endpoint===mine?' <span style="color:var(--g);font-size:11px">THIS DEVICE</span>':''}</span>
+    <span style="color:var(--t3);font-size:11px">since ${d.created?new Date(d.created*1000).toLocaleDateString():'?'}</span>
+    <button class="adp-btn" style="font-size:11px;padding:2px 8px;margin-left:auto" onclick="_pushRemove(${jsq(d.endpoint)})">Remove</button></div>`).join('');
   const sup=_pushSupport(window);
   document.getElementById('st-push-enable').style.display=sup.ok&&!mine?'':'none';
   hint.innerHTML=sup.ok?(mine?'Push is on for this device.':'Press <b>Enable on this device</b> and allow notifications.')

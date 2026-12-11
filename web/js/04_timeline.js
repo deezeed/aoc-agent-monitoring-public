@@ -189,13 +189,13 @@ function renderTimeline(data){
     const label=fmtMs(t-minT);
     return `<div style="position:absolute;left:${left}%;top:0;height:100%;pointer-events:none">
       <div style="position:absolute;top:0;left:0;width:1px;height:100%;background:rgba(255,255,255,.05)"></div>
-      <div style="position:absolute;top:0;left:2px;font-size:8px;font-family:var(--font2);color:var(--t3)">${label}</div>
+      <div style="position:absolute;top:0;left:2px;font-size:11px;font-family:var(--font2);color:var(--t3)">${label}</div>
     </div>`;
   }).join('');
 
   /* ── zoom toolbar ── */
   const zoomLbl=Number.isInteger(_tlZoom)?`${_tlZoom}×`:`${_tlZoom}×`;
-  const zoomInfo=_tlZoom>1?`<span style="color:var(--t3);font-size:9px">showing ${fmtMs(dispRange)} of ${fmtMs(originalRange)}</span>`:'';
+  const zoomInfo=_tlZoom>1?`<span style="color:var(--t3);font-size:11px">showing ${fmtMs(dispRange)} of ${fmtMs(originalRange)}</span>`:'';
   const toolbar=`<div class="tl-toolbar">
     <button class="density-btn" onclick="_tlZoomOut()" title="Zoom out (-)">−</button>
     <span class="tl-zoom-lbl">${zoomLbl}</span>
@@ -211,7 +211,7 @@ function renderTimeline(data){
   tl.innerHTML= toolbar +
     `<div style="position:relative;height:20px;margin-bottom:4px;overflow:visible">
       ${tickSvg}
-      ${hasRunning&&now>=dispMin&&now<=dispMax?`<div style="position:absolute;left:${nowPct}%;top:0;height:calc(100% + ${agents.length*32}px);width:1px;background:rgba(var(--c-rgb),.3);pointer-events:none;z-index:1"><div style="position:absolute;top:-14px;left:3px;font-size:8px;font-family:var(--font2);color:var(--c)">NOW</div></div>`:''}
+      ${hasRunning&&now>=dispMin&&now<=dispMax?`<div style="position:absolute;left:${nowPct}%;top:0;height:calc(100% + ${agents.length*32}px);width:1px;background:rgba(var(--c-rgb),.3);pointer-events:none;z-index:1"><div style="position:absolute;top:-14px;left:3px;font-size:11px;font-family:var(--font2);color:var(--c)">NOW</div></div>`:''}
     </div>` +
     agents.map(a=>{
       const sT=parseTimeStr(a.started_at)||minT;
@@ -228,7 +228,7 @@ function renderTimeline(data){
       const origWidth=Math.max(((eT-sT)/dispRange*100),.3).toFixed(2);
       const col=sCol(a.status);
       const dur=fmtMs(eT-sT);
-      const tokStr=a.tokens_used?` · $${_agentCost(a).toFixed(4)}`:'';
+      const tokStr=a.tokens_used?` · ${_fmtMoney(_agentCost(a))}`:'';
       /* center fraction of this agent's bar in the original range (for click-to-focus) */
       const barMid=sT+(eT-sT)/2;
       const frac=Math.max(0,Math.min(1,(barMid-minT)/originalRange));
@@ -241,7 +241,7 @@ function renderTimeline(data){
           ${inlineTicksInTrack}
           <div class="tl-bar" style="left:${left}%;width:${width}%;background:${col};opacity:.8;box-shadow:0 0 6px ${col}55;border-radius:3px;cursor:pointer" title="${escHtml(a.name)} — ${dur}${tokStr}" onclick="${clickAgent}"></div>
           ${a.status==='running'?`<div class="tl-bar" style="left:${left}%;width:${width}%;background:linear-gradient(90deg,transparent 60%,${col}44);animation:sweep 2s linear infinite;border-radius:3px;pointer-events:none"></div>`:''}
-          ${a.status==='done'&&parseFloat(origLeft)+parseFloat(origWidth)>=0&&parseFloat(origLeft)+parseFloat(origWidth)<=100?`<div style="position:absolute;left:calc(${origLeft}% + ${origWidth}%);top:3px;font-size:8px;font-family:var(--font2);color:${col};white-space:nowrap;opacity:.7">${dur}</div>`:''}
+          ${a.status==='done'&&parseFloat(origLeft)+parseFloat(origWidth)>=0&&parseFloat(origLeft)+parseFloat(origWidth)<=100?`<div style="position:absolute;left:calc(${origLeft}% + ${origWidth}%);top:3px;font-size:11px;font-family:var(--font2);color:${col};white-space:nowrap;opacity:.7">${dur}</div>`:''}
         </div>
         <div class="tl-elapsed" style="color:${col}">${a.status==='running'?fmtMs(now-sT):dur}</div>
       </div>`;

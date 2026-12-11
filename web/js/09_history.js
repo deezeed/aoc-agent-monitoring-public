@@ -1,8 +1,10 @@
 /* ── history view ── */
 let _histTab='sessions'; // a key of _HIST_TABS
-/* History's tabs, grouped by what you came for. A new tab = one row in
-   _HIST_TABS + its key in one group of _HIST_GROUPS. Keys are what
-   _histTab holds (other views link straight to them), so they never change. */
+/* History's tabs. One row (UX-006): the four you come for most
+   (_HIST_PRIMARY), the rest in a "More" picker grouped by what they're for.
+   A new tab = one row in _HIST_TABS + its key in one group of _HIST_GROUPS.
+   Keys are what _histTab holds (other views link straight to them), so
+   they never change. */
 const _HIST_TABS={
   sessions:   ['SESSIONS', 'Every session: when, what it cost, its agents and files'],
   search:     ['CONVERSATIONS', 'Search what you and Claude wrote in past conversations'],
@@ -22,27 +24,53 @@ const _HIST_GROUPS=[
   ['spend', 'SPEND',     'Where the money goes: cache, commits, clients, models',     ['cache','commits','clients','models']],
   ['tune',  'TUNE UP',   'What slows you down or costs extra, and how to fix it',     ['context','failures','permissions','memory']],
 ];
-const _histGroupLast={};   // group -> the tab you last had open in it
+const _HIST_PRIMARY=['sessions','search','analytics','worklog'];
 /* Pure: the group a tab belongs to (the first group for an unknown tab). */
 function _histGroupOf(tab){
   return (_HIST_GROUPS.find(g=>g[3].includes(tab))||_HIST_GROUPS[0]);
 }
-/* Pure: two rows -- the groups, then the open group's tabs. */
+/* Pure: one row -- the main tabs, then "More" with every other tab. */
 function _histTabsHtml(tab){
-  const cur=_histGroupOf(tab);
-  const groups=_HIST_GROUPS.map(([k,l,t,tabs])=>`<button class="hg-tab${k===cur[0]?' active':''}" onclick="_histPickGroup(${jsq(k)})" title="${escHtml(t)}">${l}</button>`).join('');
-  const tabs=cur[3].filter(k=>_HIST_TABS[k]).map(k=>`<div class="adp-tab ${k===tab?'active':''}" onclick="_histPick(${jsq(k)})" title="${escHtml(_HIST_TABS[k][1])}">${_HIST_TABS[k][0]}</div>`).join('');
-  return `<div class="hist-nav"><div class="hg-tabs" role="tablist">${groups}</div><div class="adp-tabs hist-tabs" style="border:none">${tabs}</div></div>`;
+  if(!_HIST_TABS[tab]) tab=_HIST_PRIMARY[0];
+  const tabs=_HIST_PRIMARY.map(k=>`<button class="hg-tab${k===tab?' active':''}" role="tab" aria-selected="${k===tab}" onclick="_histPick(${jsq(k)})" title="${escHtml(_HIST_TABS[k][1])}">${_HIST_TABS[k][0]}</button>`).join('');
+  const inMore=!_HIST_PRIMARY.includes(tab);
+  const groups=_HIST_GROUPS.map(([k,l,t,keys])=>{
+    const opts=keys.filter(x=>_HIST_TABS[x]&&!_HIST_PRIMARY.includes(x));
+    return opts.length?`<optgroup label="${escHtml(l)}">${opts.map(x=>`<option value="${x}"${x===tab?' selected':''} title="${escHtml(_HIST_TABS[x][1])}">${_HIST_TABS[x][0]}</option>`).join('')}</optgroup>`:'';
+  }).join('');
+  const more=`<select class="hist-more${inMore?' active':''}" aria-label="More History pages" onchange="if(this.value)_histPick(this.value)">${inMore?'':'<option value="" selected>MORE…</option>'}${groups}</select>`;
+  return `<div class="hist-nav"><div class="hg-tabs" role="tablist">${tabs}${more}</div></div>`;
+}
+/* Pure: a History row's agent / task / error chips in words -- "1 of 11
+   agents done", not "1✓ 11ag" (UX-005). */
+function _histChipsHtml(s){
+  s=s||{};
+  const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+  return [s.agents>0?`<span class="hist-chip ok">${s.done||0} of ${pl(s.agents,'agent')} done</span>`:'',
+    s.task_total>0?`<span class="hist-chip cost">${s.task_done||0}/${pl(s.task_total,'task')}</span>`:'',
+    s.errors>0?`<span class="hist-chip err">${pl(s.errors,'error')}</span>`:''].join('');
 }
 function _histPick(tab){
   _histTab=tab;
-  _histGroupLast[_histGroupOf(tab)[0]]=tab;
   renderHistory();
 }
-function _histPickGroup(k){
-  const g=_HIST_GROUPS.find(x=>x[0]===k);
-  if(!g) return;
-  _histPick(_histGroupLast[k]&&g[3].includes(_histGroupLast[k])?_histGroupLast[k]:g[3][0]);
+/* Pure: [from, to] (local YYYY-MM-DD) for a period preset; ['',''] = all. */
+function _histPresetRange(k, now){
+  const d=new Date(now||Date.now()), back=n=>{ const x=new Date(d); x.setDate(x.getDate()-n); return _localDateStr(x); };
+  const today=_localDateStr(d);
+  return k==='today'?[today,today]:k==='7d'?[back(6),today]:k==='30d'?[back(29),today]:['',''];
+}
+const _HIST_PRESETS=[['today','Today'],['7d','7 days'],['30d','30 days'],['all','All']];
+/* Pure: the preset buttons, the one matching from/to marked (none = custom dates). */
+function _histPresetsHtml(from, to, now){
+  return `<span class="hist-presets" role="group" aria-label="Period">${_HIST_PRESETS.map(([k,l])=>{
+    const [f,t]=_histPresetRange(k, now), on=f===(from||'')&&t===(to||'');
+    return `<button class="hg-tab${on?' active':''}" aria-pressed="${on}" onclick="_histSetPreset(${jsq(k)})">${l}</button>`;
+  }).join('')}</span>`;
+}
+function _histSetPreset(k){
+  [_histSearchFrom,_histSearchTo]=_histPresetRange(k);
+  renderHistory();
 }
 let _commitSort='new';    // History -> COMMITS ledger: 'new' | 'cost'
 let _commitShowAll=false;
@@ -76,7 +104,7 @@ async function renderHistory(){
   _histLastRender=Date.now();
   const el=document.getElementById('history-area');
   if(!el) return;
-  const fmtCost=_fmtCost;
+  const fmtCost=_fmtMoney;
   const fmtTok=t=>t?Number(t).toLocaleString():'—';
   const fmtDur=_fmtDurShort;
 
@@ -92,8 +120,9 @@ async function renderHistory(){
       ${_histTab==='cache'||_histTab==='commits'?`<div class="adp-tabs cache-range" style="border:none;margin-left:10px">${[[7,'7 DAYS'],[30,'30 DAYS'],[0,'ALL']].map(([d,l])=>`<div class="adp-tab ${_cacheDays===d?'active':''}" onclick="_cacheDays=${d};renderHistory()">${l}</div>`).join('')}</div>`:''}
       ${_histTab==='search'?`<input type="search" id="conv-search-input" class="conv-input" placeholder="Search past conversations…" value="${escHtml(_convQuery)}" oninput="setConvSearch(this.value)" autocomplete="off">`:''}
       ${_histTab==='sessions'?`<input type="text" id="hist-search-input" placeholder="Filter by name, project, id, or tag..." value="${escHtml(_histSearchQuery)}" oninput="setHistSearch(this.value)" style="font-family:var(--font2);font-size:11px;padding:4px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t);margin-left:10px;width:150px">
-      <input type="date" id="hist-search-from" value="${escHtml(_histSearchFrom)}" oninput="setHistDateFrom(this.value)" title="From date" style="font-family:var(--font2);font-size:11px;padding:4px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t);margin-left:6px">
-      <input type="date" id="hist-search-to" value="${escHtml(_histSearchTo)}" oninput="setHistDateTo(this.value)" title="To date" style="font-family:var(--font2);font-size:11px;padding:4px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t);margin-left:6px">`:''}
+      ${_histPresetsHtml(_histSearchFrom,_histSearchTo)}
+      <label class="hist-date">From <input type="date" id="hist-search-from" value="${escHtml(_histSearchFrom)}" oninput="setHistDateFrom(this.value)" style="font-family:var(--font2);font-size:11px;padding:4px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t);margin-left:6px"></label>
+      <label class="hist-date">To <input type="date" id="hist-search-to" value="${escHtml(_histSearchTo)}" oninput="setHistDateTo(this.value)" style="font-family:var(--font2);font-size:11px;padding:4px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--t);margin-left:6px"></label>`:''}
       ${_histTab==='analytics'?(()=>{
         /* href, not fetch() -- so the token has to ride in the query string
            the same way the tunnel URL / WebSocket URL already do (see
@@ -104,21 +133,21 @@ async function renderHistory(){
         const today=new Date().toISOString().slice(0,10);
         const q=(extra)=>tok?extra+(extra.includes('?')?'&':'?')+'token='+tok:extra;
         if(!window._AOC_IS_PRO){
-          return `<span style="font-family:var(--font2);font-size:9px;color:var(--t3);margin-left:10px" title="CSV export is a Pro feature -- Settings -> LICENSE to upgrade">🔒 CSV export (PRO)</span>`;
+          return `<span style="font-family:var(--font2);font-size:11px;color:var(--t3);margin-left:10px" title="CSV export is a Pro feature -- Settings -> LICENSE to upgrade">🔒 CSV export (PRO)</span>`;
         }
         return `
-        <a href="${q(`/export_costs.csv?from=${monthFrom}&to=${today}`)}" class="adp-btn" style="text-decoration:none;font-size:9px;padding:2px 10px;margin-left:10px" title="Download this month's cost-by-project report as CSV">⬇ THIS MONTH</a>
-        <a href="${q('/export_costs.csv')}" class="adp-btn" style="text-decoration:none;font-size:9px;padding:2px 10px;margin-left:6px" title="Download all-time cost-by-project report as CSV">⬇ ALL TIME</a>
-        <span style="font-family:var(--font2);font-size:9px;color:var(--t3);margin-left:10px">BY MODEL</span>
-        <a href="${q(`/export_costs_by_model.csv?from=${monthFrom}&to=${today}`)}" class="adp-btn" style="text-decoration:none;font-size:9px;padding:2px 10px;margin-left:6px" title="Download this month's cost-by-model report as CSV">⬇ THIS MONTH</a>
-        <a href="${q('/export_costs_by_model.csv')}" class="adp-btn" style="text-decoration:none;font-size:9px;padding:2px 10px;margin-left:6px" title="Download all-time cost-by-model report as CSV">⬇ ALL TIME</a>
-        <span style="font-family:var(--font2);font-size:9px;color:var(--t3);margin-left:10px">BY AGENT TYPE</span>
-        <a href="${q(`/export_costs_by_subagent_type.csv?from=${monthFrom}&to=${today}`)}" class="adp-btn" style="text-decoration:none;font-size:9px;padding:2px 10px;margin-left:6px" title="Download this month's cost-by-agent-type report as CSV">⬇ THIS MONTH</a>
-        <a href="${q('/export_costs_by_subagent_type.csv')}" class="adp-btn" style="text-decoration:none;font-size:9px;padding:2px 10px;margin-left:6px" title="Download all-time cost-by-agent-type report as CSV">⬇ ALL TIME</a>`;
+        <a href="${q(`/export_costs.csv?from=${monthFrom}&to=${today}`)}" class="adp-btn" style="text-decoration:none;font-size:11px;padding:2px 10px;margin-left:10px" title="Download this month's cost-by-project report as CSV">⬇ THIS MONTH</a>
+        <a href="${q('/export_costs.csv')}" class="adp-btn" style="text-decoration:none;font-size:11px;padding:2px 10px;margin-left:6px" title="Download all-time cost-by-project report as CSV">⬇ ALL TIME</a>
+        <span style="font-family:var(--font2);font-size:11px;color:var(--t3);margin-left:10px">BY MODEL</span>
+        <a href="${q(`/export_costs_by_model.csv?from=${monthFrom}&to=${today}`)}" class="adp-btn" style="text-decoration:none;font-size:11px;padding:2px 10px;margin-left:6px" title="Download this month's cost-by-model report as CSV">⬇ THIS MONTH</a>
+        <a href="${q('/export_costs_by_model.csv')}" class="adp-btn" style="text-decoration:none;font-size:11px;padding:2px 10px;margin-left:6px" title="Download all-time cost-by-model report as CSV">⬇ ALL TIME</a>
+        <span style="font-family:var(--font2);font-size:11px;color:var(--t3);margin-left:10px">BY AGENT TYPE</span>
+        <a href="${q(`/export_costs_by_subagent_type.csv?from=${monthFrom}&to=${today}`)}" class="adp-btn" style="text-decoration:none;font-size:11px;padding:2px 10px;margin-left:6px" title="Download this month's cost-by-agent-type report as CSV">⬇ THIS MONTH</a>
+        <a href="${q('/export_costs_by_subagent_type.csv')}" class="adp-btn" style="text-decoration:none;font-size:11px;padding:2px 10px;margin-left:6px" title="Download all-time cost-by-agent-type report as CSV">⬇ ALL TIME</a>`;
       })():''}
       <div style="flex:1"></div>
-      ${lastStatus&&lastStatus.last_autosave?`<span style="font-family:var(--font2);font-size:9px;color:var(--t3);letter-spacing:.06em" title="Auto-saved every 5 min">⟳ ${(()=>{const d=Math.round((Date.now()/1000-lastStatus.last_autosave)/60);return d<1?'just now':d+'m ago';})()}</span>`:''}
-      <button class="adp-btn" onclick="fetch('/history/save_current',{method:'GET'}).then(()=>renderHistory())" style="font-size:9px;padding:2px 10px">⊕ SAVE NOW</button>
+      ${lastStatus&&lastStatus.last_autosave?`<span style="font-family:var(--font2);font-size:10px;color:var(--t3);letter-spacing:.06em" title="Auto-saved every 5 min">⟳ ${(()=>{const d=Math.round((Date.now()/1000-lastStatus.last_autosave)/60);return d<1?'just now':d+'m ago';})()}</span>`:''}
+      <button class="adp-btn" onclick="fetch('/history/save_current',{method:'GET'}).then(()=>renderHistory())" style="font-size:11px;padding:2px 10px" title="Save the sessions running now into History right away (AOC also does it by itself every 5 min)">⊕ Save running sessions</button>
     </div>
     <div class="hist-body" id="hist-body"><div style="text-align:center;padding:40px;color:var(--t3);font-family:var(--font2);font-size:10px;letter-spacing:.1em">Loading...</div></div>
   </div>`;
@@ -272,58 +301,58 @@ async function renderHistory(){
         ${byDay.length?`
         <div class="trend-wrap" id="trend-task-completion"></div>`:''}
         ${byProj.length?`
-        <div class="hist-section">COST BY PROJECT <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(click a project for its own trend)</span></div>
+        <div class="hist-section">COST BY PROJECT <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(click a project for its own trend)</span></div>
         <div class="hist-bar-wrap">${byProj.map(r=>`
           <div class="hist-bar-row" onclick="_selectProjectTrend(${jsq(r.project||'')})" style="cursor:pointer;${_selectedProjectTrend===r.project?'background:rgba(var(--c-rgb),.08);border-radius:6px':''}">
             <span class="hist-bar-lbl" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.project||'')}">${escHtml(r.project||'—')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.cost||0)/maxProjCost*100).toFixed(1)}%;background:rgba(76,194,133,.65)"></div></div>
             <span class="hist-bar-val">${fmtCost(r.cost)}</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:64px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors${_taskCompletionPct(r)!=null?` · ${_taskCompletionPct(r)}% tasks done`:''}${r.waiting_on_you_s?` · Claude waited on you ${fmtDur(r.waiting_on_you_s)} total`:''}">${r.sessions}sess / ${r.agents}ag${r.errors?` · <span style="color:var(--r)">${r.errors}err</span>`:''}</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:64px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors${_taskCompletionPct(r)!=null?` · ${_taskCompletionPct(r)}% tasks done`:''}${r.waiting_on_you_s?` · Claude waited on you ${fmtDur(r.waiting_on_you_s)} total`:''}">${r.sessions} session${r.sessions===1?'':'s'} · ${r.agents} agent${r.agents===1?'':'s'}${r.errors?` · <span style="color:var(--r)">${r.errors} error${r.errors===1?'':'s'}</span>`:''}</span>
           </div>`).join('')}</div>
         ${_selectedProjectTrend&&byDayProj.some(r=>r.project===_selectedProjectTrend)?`
         <div class="trend-wrap" id="trend-selected-proj"></div>
         <div class="trend-wrap" id="trend-selected-proj-tokens"></div>`:''}`:''}
         ${byModel.length?`
-        <div class="hist-section">COST BY MODEL <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(click a model for its own trend)</span></div>
+        <div class="hist-section">COST BY MODEL <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(click a model for its own trend)</span></div>
         <div class="hist-bar-wrap">${byModel.map(r=>`
           <div class="hist-bar-row" onclick="_selectModelTrend(${jsq(r.model||'')})" style="cursor:pointer;${_selectedModelTrend===r.model?'background:rgba(var(--c-rgb),.08);border-radius:6px':''}">
             <span class="hist-bar-lbl" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.model||'')}">${escHtml(r.model||'—')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.cost||0)/maxModelCost*100).toFixed(1)}%;background:rgba(76,194,133,.65)"></div></div>
             <span class="hist-bar-val">${fmtCost(r.cost)}</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:88px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors${_tokPerCall(r)!=null?` · ${_tokPerCall(r).toLocaleString()} tok/call`:''}${r.avg_duration_s!=null?` · avg ${fmtDur(r.avg_duration_s)}`:''}">${r.agents}ag / ${fmtTok(r.tokens)}${_computeSuccessRate(r.agents,r.done)!=null?` · ${_computeSuccessRate(r.agents,r.done)}%`:''}${r.errors?` · <span style="color:var(--r)">${r.errors}err</span>`:''}</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:88px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors${_tokPerCall(r)!=null?` · ${_tokPerCall(r).toLocaleString()} tok/call`:''}${r.avg_duration_s!=null?` · avg ${fmtDur(r.avg_duration_s)}`:''}">${r.agents} agent${r.agents===1?'':'s'} · ${fmtTok(r.tokens)} tokens${_computeSuccessRate(r.agents,r.done)!=null?` · ${_computeSuccessRate(r.agents,r.done)}%`:''}${r.errors?` · <span style="color:var(--r)">${r.errors} error${r.errors===1?'':'s'}</span>`:''}</span>
           </div>`).join('')}</div>
         ${_selectedModelTrend&&byDayModel.some(r=>r.model===_selectedModelTrend)?`
         <div class="trend-wrap" id="trend-selected-model"></div>
         <div class="trend-wrap" id="trend-selected-model-tokens"></div>`:''}`:''}
         ${bySubagentType.length?`
-        <div class="hist-section">COST BY AGENT TYPE <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(click a type for its own trend)</span></div>
+        <div class="hist-section">COST BY AGENT TYPE <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(click a type for its own trend)</span></div>
         <div class="hist-bar-wrap">${bySubagentType.map(r=>`
           <div class="hist-bar-row" onclick="_selectSubagentTypeTrend(${jsq(r.subagent_type||'')})" style="cursor:pointer;${_selectedSubagentTypeTrend===r.subagent_type?'background:rgba(var(--c-rgb),.08);border-radius:6px':''}">
             <span class="hist-bar-lbl" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.subagent_type||'')}">${escHtml(r.subagent_type||'—')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.cost||0)/maxSubagentTypeCost*100).toFixed(1)}%;background:rgba(76,194,133,.65)"></div></div>
             <span class="hist-bar-val">${fmtCost(r.cost)}</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:64px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors${_tokPerCall(r)!=null?` · ${_tokPerCall(r).toLocaleString()} tok/call`:''}">${r.agents}ag / ${fmtTok(r.tokens)}${r.errors?` · <span style="color:var(--r)">${r.errors}err</span>`:''}</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:64px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors${_tokPerCall(r)!=null?` · ${_tokPerCall(r).toLocaleString()} tok/call`:''}">${r.agents} agent${r.agents===1?'':'s'} · ${fmtTok(r.tokens)} tokens${r.errors?` · <span style="color:var(--r)">${r.errors} error${r.errors===1?'':'s'}</span>`:''}</span>
           </div>`).join('')}</div>
         ${_selectedSubagentTypeTrend&&byDaySubagentType.some(r=>r.subagent_type===_selectedSubagentTypeTrend)?`
         <div class="trend-wrap" id="trend-selected-subagent-type"></div>
         <div class="trend-wrap" id="trend-selected-subagent-type-tokens"></div>`:''}`:''}
         ${byTag.length?`
-        <div class="hist-section">COST BY TAG <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(a session with multiple tags counts toward each)</span></div>
+        <div class="hist-section">COST BY TAG <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(a session with multiple tags counts toward each)</span></div>
         <div class="hist-bar-wrap">${byTag.map(r=>`
           <div class="hist-bar-row">
             <span class="hist-bar-lbl" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.tag||'')}">${escHtml(r.tag||'')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.cost||0)/maxTagCost*100).toFixed(1)}%;background:rgba(76,194,133,.65)"></div></div>
             <span class="hist-bar-val">${fmtCost(r.cost)}</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:64px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors">${r.sessions}sess / ${r.agents}ag${r.errors?` · <span style="color:var(--r)">${r.errors}err</span>`:''}</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:64px;text-align:right" title="${r.done||0} done, ${r.errors||0} errors">${r.sessions} session${r.sessions===1?'':'s'} · ${r.agents} agent${r.agents===1?'':'s'}${r.errors?` · <span style="color:var(--r)">${r.errors} error${r.errors===1?'':'s'}</span>`:''}</span>
           </div>`).join('')}</div>`:''}
         ${fileHotspots.length?`
-        <div class="hist-section">TOP FILES <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(click a file for its trend, ⇄ for its diff)</span></div>
+        <div class="hist-section">TOP FILES <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(click a file for its trend, ⇄ for its diff)</span></div>
         <div class="hist-bar-wrap">${fileHotspots.map(r=>`
           <div class="hist-bar-row" onclick="_selectFileTrend(${jsq(r.path||'')})" style="cursor:pointer;${_selectedFileTrend===r.path?'background:rgba(var(--c-rgb),.08);border-radius:6px':''}">
             <span class="hist-bar-lbl" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left" title="${escHtml(r.path||'')}">${escHtml(r.path||'—')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.changes||0)/maxFileChanges*100).toFixed(1)}%;background:rgba(76,194,133,.65)"></div></div>
             <span class="hist-bar-val">${r.changes} change${r.changes!==1?'s':''}</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:88px;text-align:right" title="${r.sessions} distinct session${r.sessions!==1?'s':''}">${r.sessions}sess · ${r.total_lines||0}L</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:88px;text-align:right" title="${r.sessions} distinct session${r.sessions!==1?'s':''}">${r.sessions} session${r.sessions===1?'':'s'} · ${r.total_lines||0} lines</span>
             <span onclick="showDiff(${jsq(r.path||'')});event.stopPropagation()" title="View diff" style="cursor:pointer;padding:0 2px;opacity:.6">⇄</span>
           </div>`).join('')}</div>
         ${_selectedFileTrend&&byDayFileHotspots.some(r=>r.path===_selectedFileTrend)?`
@@ -335,10 +364,10 @@ async function renderHistory(){
             <span class="hist-bar-lbl" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.ext||'')}">${r.ext==='(no extension)'?escHtml(r.ext):'.'+escHtml(r.ext||'')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.changes||0)/maxFileTypeChanges*100).toFixed(1)}%;background:rgba(76,194,133,.65)"></div></div>
             <span class="hist-bar-val">${r.changes} change${r.changes!==1?'s':''}</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:88px;text-align:right" title="${r.sessions} distinct session${r.sessions!==1?'s':''}">${r.sessions}sess · ${r.total_lines||0}L</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:88px;text-align:right" title="${r.sessions} distinct session${r.sessions!==1?'s':''}">${r.sessions} session${r.sessions===1?'':'s'} · ${r.total_lines||0} lines</span>
           </div>`).join('')}</div>`:''}
         ${tagCloud.length?`
-        <div class="hist-section">TAGS <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(click a tag to filter Sessions by it)</span></div>
+        <div class="hist-section">TAGS <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(click a tag to filter Sessions by it)</span></div>
         <div class="hist-bar-wrap">${tagCloud.map(r=>`
           <div class="hist-bar-row" onclick="_selectTagFilter(${jsq(r.tag||'')})" style="cursor:pointer">
             <span class="hist-bar-lbl" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.tag||'')}">${escHtml(r.tag||'')}</span>
@@ -346,7 +375,7 @@ async function renderHistory(){
             <span class="hist-bar-val">${r.count} session${r.count!==1?'s':''}</span>
           </div>`).join('')}</div>`:''}
         ${slowestAgents.length?`
-        <div class="hist-section">SLOWEST AGENTS <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(click to open its session)</span></div>
+        <div class="hist-section">SLOWEST AGENTS <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(click to open its session)</span></div>
         <div class="hist-bar-wrap">${slowestAgents.map(r=>`
           <div class="hist-bar-row" ${r._isLocal!==false
             ?`onclick="_jumpToSessionHistory(${jsq(r.session_id||'')})" style="cursor:pointer"`
@@ -354,10 +383,10 @@ async function renderHistory(){
             <span class="hist-bar-lbl" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.name||r.agent_id||'')}">${escHtml(r.name||r.agent_id||'—')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.duration_s||0)/maxAgentDuration*100).toFixed(1)}%;background:${r.status==='error'?'rgba(239,106,87,.6)':'rgba(76,194,133,.65)'}"></div></div>
             <span class="hist-bar-val">${fmtDur(r.duration_s)}</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:64px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.project||'')}${r.machine?' · '+escHtml(r.machine):''}">${r.subagent_type?escHtml(r.subagent_type)+' · ':''}${escHtml(r.project||'—')}${r.status==='error'?' · <span style="color:var(--r)">err</span>':''}</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:64px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.project||'')}${r.machine?' · '+escHtml(r.machine):''}">${r.subagent_type?escHtml(r.subagent_type)+' · ':''}${escHtml(r.project||'—')}${r.status==='error'?' · <span style="color:var(--r)">err</span>':''}</span>
           </div>`).join('')}</div>`:''}
         ${commonErrors.length?`
-        <div class="hist-section">COMMON ERRORS <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(exact-text matches; click to open the most recent occurrence)</span></div>
+        <div class="hist-section">COMMON ERRORS <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(exact-text matches; click to open the most recent occurrence)</span></div>
         <div class="hist-bar-wrap">${commonErrors.map(r=>`
           <div class="hist-bar-row" ${r.last_session_id
             ?`onclick="_jumpToSessionHistory(${jsq(r.last_session_id||'')})" style="cursor:pointer"`
@@ -365,16 +394,16 @@ async function renderHistory(){
             <span class="hist-bar-lbl" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.error_msg||'')}">${escHtml((r.error_msg||'').slice(0,80))}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.occurrences||0)/maxErrorOccurrences*100).toFixed(1)}%;background:rgba(239,106,87,.55)"></div></div>
             <span class="hist-bar-val">${r.occurrences}×</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:64px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.project||'')}">${escHtml(r.project||'—')}</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:64px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.project||'')}">${escHtml(r.project||'—')}</span>
           </div>`).join('')}</div>`:''}
         ${retryPatterns.length?`
-        <div class="hist-section">RETRIED TASKS <span style="font-weight:400;color:var(--t3);font-size:8px;letter-spacing:0;text-transform:none">(exact-name match, same session)</span></div>
+        <div class="hist-section">RETRIED TASKS <span style="font-weight:400;color:var(--t3);font-size:10px;letter-spacing:0;text-transform:none">(exact-name match, same session)</span></div>
         <div class="hist-bar-wrap">${retryPatterns.map(r=>`
           <div class="hist-bar-row">
             <span class="hist-bar-lbl" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.name||'')}">${escHtml(r.name||'')}</span>
             <div class="hist-bar-track"><div class="hist-bar-fill" style="width:${((r.retries||0)/maxRetries*100).toFixed(1)}%;background:rgba(224,161,58,.55)"></div></div>
             <span class="hist-bar-val">${r.retries}×</span>
-            <span style="font-family:var(--font2);font-size:9px;color:var(--t3);min-width:64px;text-align:right" title="${r.sessions} distinct session${r.sessions!==1?'s':''}${r.last_error?` · ${escHtml(r.last_error)}`:''}">${r.sessions}sess</span>
+            <span style="font-family:var(--font2);font-size:11px;color:var(--t3);min-width:64px;text-align:right" title="${r.sessions} distinct session${r.sessions!==1?'s':''}${r.last_error?` · ${escHtml(r.last_error)}`:''}">${r.sessions} session${r.sessions===1?'':'s'}</span>
           </div>`).join('')}</div>`:''}
         ${byProj.length&&byDayProj.length?`
         <div class="hist-section">TOP PROJECTS — COST TREND</div>
@@ -552,13 +581,13 @@ async function _renderHistSessionsBody(){
   const untaggedBar=untaggedCount>0?`
     <div style="font-size:10px;font-family:var(--font2);color:var(--t3);padding:0 0 8px;display:flex;align-items:center;gap:6px">
       <span>🏷 ${untaggedCount} untagged session${untaggedCount!==1?'s':''}</span>
-      <button class="adp-btn" onclick="_toggleUntaggedFilter()" style="font-size:9px;padding:1px 8px">${_histUntaggedOnly?'SHOW ALL':'SHOW ONLY THESE'}</button>
+      <button class="adp-btn" onclick="_toggleUntaggedFilter()" style="font-size:11px;padding:1px 8px">${_histUntaggedOnly?'SHOW ALL':'SHOW ONLY THESE'}</button>
     </div>`:'';
   if(!sessions.length){
     body.innerHTML=untaggedBar+'<div style="color:var(--t3);font-family:var(--font2);font-size:11px;text-align:center;padding:60px 0;letter-spacing:.1em">// no untagged sessions</div>';
     return;
   }
-  const fmtCost=_fmtCost;
+  const fmtCost=_fmtMoney;
   const fmtTok=t=>t?Number(t).toLocaleString():'—';
   const fmtDur=_fmtDurShort;
   // Retrospective counterpart to the live cost_spike webhook: that one only
@@ -588,13 +617,11 @@ async function _renderHistSessionsBody(){
         <span class="hr-date">${s.started_at||'—'} – ${s.ended_at||'—'}</span>
         <span class="hr-project">${s.title?`${escHtml(s.title)}${s.project?` <span class="hr-proj2">// ${escHtml(s.project)}</span>`:''}`:escHtml(s.project||'(no project)')}${isRemote?` <span style="color:var(--c);opacity:.7">⌘ ${escHtml(s.machine)}</span>`:''}${(s.tags||[]).map(t=>`<button class="le-tag" style="margin-left:6px" onclick="event.stopPropagation();setHistSearch(${jsq(t)})" title="Filter History by this tag">${escHtml(t)}</button>`).join('')}</span>
         <span class="hr-chips">
-          ${s.agents>0?`<span class="hist-chip ok">${s.done||0}✓ ${s.agents}ag</span>`:''}
-          ${s.task_total>0?`<span class="hist-chip cost">${s.task_done||0}/${s.task_total}t</span>`:''}
-          ${s.errors>0?`<span class="hist-chip err">${s.errors}✗</span>`:''}
+          ${_histChipsHtml(s)}
           ${isOutlier?`<span class="hookmiss-badge" title="${fmtCost(s.cost)} vs. this project's own ${fmtCost(projectAvg)} average session cost">⚡ OUTLIER</span>`:''}
           ${s.cost?`<span class="hist-chip cost">${fmtCost(s.cost)}</span>`:''}
-          ${s.tokens?`<span class="hist-chip tok">${fmtTok(s.tokens)}</span>`:''}
-          <span style="font-family:var(--font2);font-size:9px;color:var(--t3)">${fmtDur(s.duration_s)}</span>
+          ${s.tokens?`<span class="hist-chip tok">${fmtTok(s.tokens)} tokens</span>`:''}
+          <span style="font-family:var(--font2);font-size:11px;color:var(--t3)">${fmtDur(s.duration_s)}</span>
         </span>
       </div>`;}).join('')}
   `).join('');
@@ -608,13 +635,6 @@ const _CACHE_SPLIT=[  /* categorical order validated for both surfaces (dataviz 
   {k:'cost_out', label:'Output', dark:'#199e70', light:'#1baf7a', tip:"Claude's replies and tool calls"},
   {k:'cost_in', label:'Uncached input', dark:'#c98500', light:'#eda100', tip:'Prompt tokens sent without the cache'},
 ];
-/* $1,234 / $56.70 / $0.0123 -- whole dollars once it's big, cents below
-   that, 4 decimals only for sub-dollar amounts */
-function _fmtMoney(c){
-  if(c==null||isNaN(c)) return '—';
-  c=+c;
-  return c>=1000?'$'+Math.round(c).toLocaleString('en-US'):c>=1?'$'+c.toFixed(2):'$'+c.toFixed(4);
-}
 function _fmtTokShort(n){
   n=Number(n)||0;
   return n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':String(n);
